@@ -1,0 +1,80 @@
+# Screens
+
+Three bottom tabs: Home, Cows, Milk. All numbers and names below are sample data; the real app reads everything from the local database (see `data-model.md`). Dates in the mockups assume "today" is Mon 9 Nov 2026.
+
+## 1. Home ("Front page")
+
+Top to bottom:
+
+1. **Header**
+   - Title "Good morning" (Fraunces 26). Under it: farm name and date, e.g. "Sunny Acres Farm · Mon, 9 Nov" (farm name is a setting).
+   - Right: green pill "Saved offline" with a check icon (data is stored on the phone, syncs when online).
+2. **Milk hero card** (dark brown, tapping opens Milk)
+   - Label: "Milk · payday 15 Nov". Right chip: "Today not logged" (danger colors) when today's tank is missing, otherwise a green "Logged" chip.
+   - Big number: litres so far this period (e.g. "3,032 L"). Line under it: "so far this period · about €1,273" (litres x price per litre).
+   - Right side: big number of days to payday ("6") with "days to payday".
+   - Strip of 15 small segments (one per day of the period): delivered days accent-soft, today card color, future days translucent white.
+   - Footer line: "8 of 15 days delivered · tap to log today's tank".
+3. **Herd tiles** (tapping opens Cows): four tiles - Cows (total), Milking (green number), Dry, Pregnant (blue number).
+4. **Needs attention**: section title with a "All cows" link on the right. A card with up to 3 rows, each row = ear tag chip + title + subtitle, tapping opens that cow:
+   - Blue chip, "Calving in 4 days", "Due 13 Nov · bull · move to calving pen"
+   - Red chip, "Keep milk out of the tank", "Treatment withdrawal until 11 Nov"
+   - Amber chip, "Heat expected today", "Call the vet for AI, or use the bull"
+   The list is built from the same rules as the Cows screen (see below), most urgent first.
+5. **Weather card** (static in v4): snowflake icon tile, "Frost tonight, down to -2 degrees", "Check the water troughs in the morning", current temperature "7 degrees" on the right. Real weather is a later feature; keep the card but it can be hidden until weather exists.
+
+## 2. Cows
+
+### List view
+
+- Header: title "Cows", summary line "46 cows · 35 milking · 2 breeds" (computed). Round primary "+" button on the right (add a cow, label "Add a cow").
+- Search field, numeric keyboard, placeholder "Search by ear tag, e.g. 1042". Only digits are accepted.
+- Filter chips with counts: All, Milking, Dry, Pregnant, Young. One selected at a time (default All). Pregnant counts cows regardless of milking/dry status.
+- Scrollable list card. Each row: ear tag chip (`#1042`), then "Breed · age" (e.g. "Simmental · 4 years" or "5 months" for young), then a colored note line, then a status badge (Milking green, Dry neutral, Young amber) and a chevron.
+- Empty state text: "No cow with that tag in this group."
+
+Note line rules (first match wins) and tag chip colors:
+
+| Condition | Note text | Colors |
+|---|---|---|
+| in milk withdrawal | "Milk out of tank until {date}" | red |
+| heat expected today | "Heat expected today" | amber |
+| pregnant and due in 30 days or less | "Calving in {n} days" | blue |
+| pregnant | "Pregnant · due {date}" | neutral |
+| young (calf/heifer) | "Mother #{tag}" | neutral |
+| otherwise | "Not pregnant" | neutral |
+
+Sort order: due within 7 days first, then withdrawal, then heat, then due within 30 days (soonest first), then everyone else by ear tag.
+
+Tapping a row opens the cow detail (replaces the list; back button returns to the list with filter and search kept).
+
+### Cow detail
+
+- Back pill "All cows".
+- Big "Ear tag" label and `#1042` (Fraunces 40), status badge on the right.
+- Three info tiles: Breed, Age, and either Calvings (adult cows) or Mother (young animals).
+- **Breeding card**:
+  - Pregnant: dark hero card. Title "Pregnant · insemination (AI)" or "Pregnant · bull"; line "Served {date} · due {date}"; big countdown number with "days to calving" on the right. Due date = service date + 283 days.
+  - Young: neutral card, "Too young to breed", "First service at about 15 months".
+  - Heat expected: amber card, "Heat expected today", "Last calving {date} · call the vet or use the bull".
+  - Otherwise: neutral card, "Not pregnant", "Watch for heat in the next 3 weeks".
+- **Health card**: normal = "Healthy" in green, "No treatments in the last 30 days". Withdrawal = red-tinted card, "Keep her milk out of the tank", "Withdrawal period ends 11 Nov, in 2 days".
+- **History**: last 3 events, each with a date on the left and text on the right (e.g. "Inseminated (AI) by the vet", "Served by the bull", "Calved, calving no. 3", "Born to #1011", "Treated for mastitis by the vet").
+- Two buttons: "Heat or service" (primary) and "Add treatment" (outline). In the mockup they do nothing; build the forms:
+  - Heat or service: date, method (AI or bull). Saving a service sets pregnancy with expected calving date +283 days.
+  - Add treatment: date, what for, withdrawal end date (optional).
+
+## 3. Milk
+
+- Header: title "Milk"; subtitle "{dairy name} collects daily · paid every 15 days".
+- **Period hero card**: label "This period · 1-15 Nov"; big total litres; "so far · about €{total x price}"; right box "6 days to payday". Bottom row: "Expected by 15 Nov" and "about {litres} L · €{amount}", where expected litres = total so far + (average per logged day x days not yet logged).
+- **Today's tank card**: title "Today's tank · Mon 9 Nov"; chip "Not logged yet" (red) or "Saved" (green).
+  - Stepper: "-" button (outline), big litres value, "+" button (soft fill). Each tap changes 5 L. Under the number: "worth €{amount} at €0.42 per litre". Starting value is yesterday's litres (sample: 380).
+  - Button: "Save today's tank"; after saving it reads "Update today's tank".
+  - Allow typing an exact value too (tap the number), the stepper alone is slow for big corrections.
+- **Litres per day chart**: title and "average {n} L a day". 15 columns for the 15 days of the period (see design system for bar styles). Provide an accessible text description (e.g. "Litres collected each day from 1 to 15 November. 8 days logged, average 379 litres.").
+- **Payments**: list of past periods. Each row: "16-31 Oct · 6,021 L", "Paid 2 Nov", amount on the right in green ("€2,528.82"). Past periods are computed from milk entries and price, with the actual paid amount editable.
+
+## Navigation
+
+Bottom tab bar on every screen; Home hero card goes to Milk, herd tiles and attention rows go to Cows.
