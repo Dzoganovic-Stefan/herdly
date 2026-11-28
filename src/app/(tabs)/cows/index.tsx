@@ -1,0 +1,166 @@
+import { useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ChoiceChip } from '../../../components/ChoiceChip';
+import { AddCowSheet } from '../../../components/cows/AddCowSheet';
+import { CowRow } from '../../../components/cows/CowRow';
+import { Icon } from '../../../components/Icon';
+import { useCows } from '../../../hooks/useCows';
+import { t } from '../../../i18n/en';
+import { herdCounts, matchesFilter, type Filter } from '../../../lib/cows';
+import { colors, fonts, fontSizes, layout } from '../../../theme';
+
+const FILTERS: Filter[] = ['all', 'milking', 'dry', 'pregnant', 'young'];
+
+export default function CowsScreen() {
+  const router = useRouter();
+  const { cows, today, reload } = useCows();
+  const [filter, setFilter] = useState<Filter>('all');
+  const [search, setSearch] = useState('');
+  const [adding, setAdding] = useState(false);
+
+  const counts = useMemo(() => (cows ? herdCounts(cows) : null), [cows]);
+
+  // Filter first, then match the typed digits anywhere in the ear tag.
+  const visible = useMemo(
+    () =>
+      (cows ?? []).filter(
+        (c) => matchesFilter(c, filter) && String(c.earTag).includes(search),
+      ),
+    [cows, filter, search],
+  );
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <View style={styles.header}>
+        <View style={styles.headerText}>
+          <Text style={styles.title} accessibilityRole="header">{t.cows.title}</Text>
+          {counts && (
+            <Text style={styles.summary}>
+              {t.cows.summary(counts.all, counts.milking, counts.breeds)}
+            </Text>
+          )}
+        </View>
+        <Pressable
+          onPress={() => setAdding(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t.cows.add}
+          style={styles.addButton}
+        >
+          <Icon name="plus" color={colors.white} size={26} />
+        </Pressable>
+      </View>
+
+      <View style={styles.searchWrap}>
+        <Icon name="search" color={colors.muted} size={20} />
+        <TextInput
+          style={styles.searchInput}
+          value={search}
+          // Only digits are accepted: ear tags are numbers.
+          onChangeText={(text) => setSearch(text.replace(/\D/g, ''))}
+          keyboardType="number-pad"
+          placeholder={t.cows.searchPlaceholder}
+          placeholderTextColor={colors.muted}
+          accessibilityLabel={t.cows.searchLabel}
+        />
+      </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.chipScroll}
+        contentContainerStyle={styles.chips}
+      >
+        {FILTERS.map((f) => (
+          <ChoiceChip
+            key={f}
+            label={t.cows.filters[f]}
+            count={counts?.[f]}
+            selected={filter === f}
+            onPress={() => setFilter(f)}
+          />
+        ))}
+      </ScrollView>
+
+      <View style={styles.listCard}>
+        <FlatList
+          data={visible}
+          keyExtractor={(c) => String(c.id)}
+          keyboardShouldPersistTaps="handled"
+          renderItem={({ item, index }) => (
+            <CowRow
+              cow={item}
+              today={today}
+              isLast={index === visible.length - 1}
+              onPress={() => router.push(`/cows/${item.earTag}`)}
+            />
+          )}
+          ListEmptyComponent={
+            cows ? (
+              <Text style={styles.empty}>
+                {cows.length === 0 ? t.cows.emptyHerd : t.cows.emptyFiltered}
+              </Text>
+            ) : (
+              <Text style={styles.empty}>{t.common.loading}</Text>
+            )
+          }
+        />
+      </View>
+
+      <AddCowSheet
+        visible={adding}
+        today={today}
+        onClose={() => setAdding(false)}
+        onSaved={() => { setAdding(false); reload(); }}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: layout.screenPadding },
+  header: { flexDirection: 'row', alignItems: 'center', paddingTop: 20, paddingBottom: 14 },
+  headerText: { flex: 1 },
+  title: { fontFamily: fonts.heading, fontSize: fontSizes.screenTitle, color: colors.heading },
+  summary: { fontFamily: fonts.bodyMedium, fontSize: fontSizes.body, color: colors.muted, marginTop: 2 },
+  addButton: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  searchWrap: {
+    height: layout.pillHeight,
+    borderRadius: layout.pillRadius,
+    borderWidth: 1.5,
+    borderColor: colors.inputBorder,
+    backgroundColor: colors.card,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    gap: 10,
+  },
+  searchInput: { flex: 1, height: '100%', fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.ink },
+  chipScroll: { flexGrow: 0, marginTop: 12 },
+  chips: { gap: 8, paddingRight: 4 },
+  listCard: {
+    flex: 1,
+    marginTop: 12,
+    marginBottom: 12,
+    backgroundColor: colors.card,
+    borderRadius: layout.cardRadius,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    overflow: 'hidden',
+  },
+  empty: {
+    padding: 24,
+    textAlign: 'center',
+    fontFamily: fonts.bodyMedium,
+    fontSize: fontSizes.body,
+    color: colors.muted,
+  },
+});

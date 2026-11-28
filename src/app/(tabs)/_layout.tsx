@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
 import { TabButton } from '../../components/TabButton';
-import { TabIcon } from '../../components/TabIcon';
+import { Icon } from '../../components/Icon';
 import { t } from '../../i18n/en';
 import { colors, fonts, fontSizes, layout } from '../../theme';
 
@@ -35,21 +35,21 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: t.tabs.home,
-          tabBarIcon: ({ color }) => <TabIcon name="home" color={color} />,
+          tabBarIcon: ({ color }) => <Icon name="home" color={color} />,
         }}
       />
       <Tabs.Screen
         name="cows"
         options={{
           title: t.tabs.cows,
-          tabBarIcon: ({ color }) => <TabIcon name="cow" color={color} />,
+          tabBarIcon: ({ color }) => <Icon name="cow" color={color} />,
         }}
       />
       <Tabs.Screen
         name="milk"
         options={{
           title: t.tabs.milk,
-          tabBarIcon: ({ color }) => <TabIcon name="milk" color={color} />,
+          tabBarIcon: ({ color }) => <Icon name="milk" color={color} />,
         }}
       />
     </Tabs>

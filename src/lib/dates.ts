@@ -37,3 +37,25 @@ export function addMonths(iso: string, months: number): string {
   date.setMonth(date.getMonth() + months);
   return toIso(date);
 }
+
+// Builds an ISO date from typed day, month and year. Returns null when the
+// date does not exist (e.g. 31 Feb) or is clearly a typo.
+export function parseDate(day: string, month: string, year: string): string | null {
+  const d = Number(day);
+  const m = Number(month);
+  const y = Number(year);
+  if (![d, m, y].every(Number.isInteger) || y < 1990 || y > 2100) return null;
+  const date = new Date(y, m - 1, d);
+  // JavaScript rolls 31 Feb over into March, so check that nothing moved.
+  if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null;
+  return toIso(date);
+}
+
+// Whole months from a past date to today (a month counts when the day of month is reached).
+export function monthsBetween(from: string, to: string): number {
+  const a = fromIso(from);
+  const b = fromIso(to);
+  let months = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
+  if (b.getDate() < a.getDate()) months--;
+  return Math.max(0, months);
+}

@@ -32,7 +32,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "check:db": "tsx scripts/check-db.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check:cows": "tsx scripts/check-cows.ts"
   },
   "private": true
 }
