@@ -185,9 +185,35 @@ export const en = {
       paidOn: 'Paid on',
     },
   },
-  // Placeholder text shown until each screen is built (build order step 5).
-  placeholder: {
-    home: 'Home screen coming soon',
+  home: {
+    greeting: { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' },
+    subtitle: (farm: string, date: string) => (farm ? `${farm} · ${date}` : date),
+    offline: 'Saved offline',
+    milk: {
+      label: (date: string) => `Milk · payday ${date}`,
+      notLogged: 'Today not logged',
+      logged: 'Logged',
+      soFar: (money: string) => `so far this period · about ${money}`,
+      delivered: (days: number, total: number) => `${days} of ${total} days delivered`,
+      tapToLog: " · tap to log today's tank",
+      accessible: (litres: string, daysToPayday: number, footer: string) =>
+        `${litres} litres so far this period, ${daysToPayday} days to payday. ${footer}`,
+    },
+    herd: { cows: 'Cows', milking: 'Milking', dry: 'Dry', pregnant: 'Pregnant' },
+    attention: {
+      title: 'Needs attention',
+      allCows: 'All cows',
+      empty: 'Nothing needs attention today.',
+      calvingDue: (date: string, method: string) => `Due ${date} · ${method}`,
+      calvingPen: ' · move to calving pen',
+      methodAi: 'AI',
+      methodBull: 'bull',
+      withdrawalTitle: 'Keep milk out of the tank',
+      withdrawalSub: (date: string) => `Treatment withdrawal until ${date}`,
+      heatTitle: 'Heat expected today',
+      heatSub: 'Call the vet for AI, or use the bull',
+      rowLabel: (tag: number, title: string, sub: string) => `Cow ${tag}. ${title}. ${sub}`,
+    },
   },
 };
 

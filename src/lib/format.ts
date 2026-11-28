@@ -13,6 +13,12 @@ export function formatDayWithWeekday(iso: string, today: string): string {
   return `${t.dates.weekdays[fromIso(iso).getDay()]} ${formatDay(iso, today)}`;
 }
 
+// "Mon, 9 Nov" (under the Home title; never shows the year).
+export function formatHomeDate(iso: string): string {
+  const date = fromIso(iso);
+  return `${t.dates.weekdays[date.getDay()]}, ${date.getDate()} ${t.dates.months[date.getMonth()]}`;
+}
+
 // "1-15 Nov" (a payment period never spans two months).
 export function formatPeriod(period: { start: string; end: string }): string {
   const start = fromIso(period.start);

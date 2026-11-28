@@ -8,6 +8,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { migrate } from '../src/db/migrate';
 import { addHeat, addService, addTreatment, loadCows } from '../src/db/queries';
 import { seedSampleData } from '../src/db/seed';
+import { attentionItems } from '../src/lib/attention';
 import { ageText, noteText, noteTone } from '../src/lib/cowText';
 import {
   compareCows, deriveCow, herdCounts, historyOf, matchesFilter, type CowView,
@@ -58,6 +59,12 @@ async function main() {
 
   // Sort order: due within 7 days, withdrawal, heat, due within 30 days, rest by tag.
   check('first three rows (Home list)', cows.slice(0, 3).map((c) => c.earTag), [1042, 1017, 1028]);
+  // Home "Needs attention": same order, max 3 rows, one kind per cow.
+  const attention = attentionItems(cows);
+  check('attention list kinds', attention.map((i) => [i.cow.earTag, i.kind]), [[1042, 'calving'], [1017, 'withdrawal'], [1028, 'heat']]);
+  check('attention calving days', attention[0].daysToCalving, 4);
+  check('attention limit', attentionItems(cows, 5).length, 5);
+  check('quiet herd has empty list', attentionItems(cows.filter((c) => c.sortGroup === 4)).length, 0);
   check('then due within 30 days, soonest first', cows.slice(3, 6).map((c) => c.earTag), [1003, 1009, 1014]);
   const rest = cows.slice(6).map((c) => c.earTag);
   check('everyone else by ear tag', rest, [...rest].sort((a, b) => a - b));
