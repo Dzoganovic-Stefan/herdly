@@ -12,3 +12,23 @@ export function formatDay(iso: string, today: string): string {
 export function formatDayWithWeekday(iso: string, today: string): string {
   return `${t.dates.weekdays[fromIso(iso).getDay()]} ${formatDay(iso, today)}`;
 }
+
+// "1-15 Nov" (a payment period never spans two months).
+export function formatPeriod(period: { start: string; end: string }): string {
+  const start = fromIso(period.start);
+  const end = fromIso(period.end);
+  return `${start.getDate()}-${end.getDate()} ${t.dates.months[end.getMonth()]}`;
+}
+
+// Numbers with a comma between thousands: 3032 -> "3,032".
+// Written by hand because Intl is not reliable on every phone.
+export function formatNumber(value: number, decimals = 0): string {
+  const [whole, fraction] = value.toFixed(decimals).split('.');
+  const withCommas = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return fraction ? `${withCommas}.${fraction}` : withCommas;
+}
+
+// Euro amounts. Pass decimals = 2 for exact money, 0 for "about" figures.
+export function formatEuro(value: number, decimals = 2): string {
+  return `€${formatNumber(value, decimals)}`;
+}

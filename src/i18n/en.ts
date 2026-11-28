@@ -10,6 +10,10 @@ export const en = {
   },
   dates: {
     months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    monthsLong: [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ],
     // Index 0 = Sunday (same as JavaScript's getDay()).
     weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     today: 'Today',
@@ -132,10 +136,58 @@ export const en = {
     errorDate: 'Enter a real birth date, not in the future.',
     errorSave: 'Could not save. Please try again.',
   },
-  // Placeholder text shown until each screen is built (build order steps 4-5).
+  milk: {
+    title: 'Milk',
+    subtitle: (dairy: string, days: number) => `${dairy} collects daily · paid every ${days} days`,
+    period: {
+      label: (range: string) => `This period · ${range}`,
+      soFar: (money: string) => `so far · about ${money}`,
+      daysToPayday: (n: number) => (n === 1 ? 'day to payday' : 'days to payday'),
+      expectedBy: (date: string) => `Expected by ${date}`,
+      expected: (litres: string, money: string) => `about ${litres} L · ${money}`,
+      accessible: (litres: string, days: number) => `${litres} litres so far, ${days} days to payday`,
+    },
+    tank: {
+      title: (date: string) => `Today's tank · ${date}`,
+      notLogged: 'Not logged yet',
+      saved: 'Saved',
+      worth: (money: string, price: string) => `worth ${money} at ${price} per litre`,
+      save: "Save today's tank",
+      update: "Update today's tank",
+      less: '5 litres less',
+      more: '5 litres more',
+      typeExact: 'Tap the number to type an exact amount',
+      litresLabel: 'Litres in the tank today',
+      litresUnit: 'L',
+    },
+    chart: {
+      title: 'Litres per day',
+      average: (n: number) => `average ${n} L a day`,
+      description: (from: number, to: number, month: string, logged: number, average: number) =>
+        logged === 0
+          ? `Litres collected each day from ${from} to ${to} ${month}. No days logged yet.`
+          : `Litres collected each day from ${from} to ${to} ${month}. ${logged} ${logged === 1 ? 'day' : 'days'} logged, average ${average} litres.`,
+    },
+    payments: {
+      title: 'Payments',
+      paid: (date: string) => `Paid ${date}`,
+      notPaid: 'Not paid yet · tap to record',
+      empty: 'Finished periods will show up here.',
+      rowLabel: (range: string, litres: string, state: string, amount: string) =>
+        `${range}, ${litres} litres, ${state}, ${amount}. Tap to edit.`,
+    },
+    paymentForm: {
+      title: 'Payment',
+      period: (range: string, litres: string) => `${range} · ${litres} L`,
+      amount: 'Amount received (€)',
+      amountPlaceholder: 'e.g. 2528.82',
+      calculated: (money: string) => `Calculated from litres: ${money}`,
+      paidOn: 'Paid on',
+    },
+  },
+  // Placeholder text shown until each screen is built (build order step 5).
   placeholder: {
     home: 'Home screen coming soon',
-    milk: 'Milk screen coming soon',
   },
 };
 

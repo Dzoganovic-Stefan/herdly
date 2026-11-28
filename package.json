@@ -33,7 +33,8 @@
     "web": "expo start --web",
     "check:db": "tsx scripts/check-db.ts",
     "typecheck": "tsc --noEmit",
-    "check:cows": "tsx scripts/check-cows.ts"
+    "check:cows": "tsx scripts/check-cows.ts",
+    "check:milk": "tsx scripts/check-milk.ts"
   },
   "private": true
 }
