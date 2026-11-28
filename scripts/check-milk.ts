@@ -92,9 +92,9 @@ async function main() {
   check('31-day month second half', summarizePeriod([], periodOf('2026-10-20'), '2026-10-20', price).days.length, 16);
   check('28-day month second half', summarizePeriod([], periodOf('2027-02-20'), '2027-02-20', price).days.length, 13);
 
-  // A skipped past day is not forecast.
+  // Spec: expected = total + average x days not yet logged (a forgotten past day counts too).
   const gap = summarizePeriod([{ date: '2026-11-01', litres: 400 }, { date: '2026-11-03', litres: 400 }], period, '2026-11-04', price);
-  check('forecast skips past missed day', gap.expectedLitres, 400 + 400 + 400 * 12);
+  check('forecast counts every unlogged day', gap.expectedLitres, 400 + 400 + 400 * 13);
 
   // Empty database: no crash, zero values.
   const empty = summarizePeriod([], period, today, price);

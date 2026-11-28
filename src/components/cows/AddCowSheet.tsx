@@ -80,8 +80,8 @@ export function AddCowSheet({
 
       <Field label={t.addCowForm.breed}>
         <View style={styles.chips}>
-          <ChoiceChip label="Simmental" selected={breed === 'Simmental'} onPress={() => setBreed('Simmental')} />
-          <ChoiceChip label="Holstein" selected={breed === 'Holstein'} onPress={() => setBreed('Holstein')} />
+          <ChoiceChip label={t.breeds.Simmental} selected={breed === 'Simmental'} onPress={() => setBreed('Simmental')} />
+          <ChoiceChip label={t.breeds.Holstein} selected={breed === 'Holstein'} onPress={() => setBreed('Holstein')} />
         </View>
       </Field>
 

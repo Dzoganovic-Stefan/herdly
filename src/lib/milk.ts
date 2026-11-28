@@ -57,11 +57,10 @@ export function summarizePeriod(
   const totalLitres = [...litresByDate.values()].reduce((a, b) => a + b, 0);
   const averageLitres = loggedDays > 0 ? totalLitres / loggedDays : 0;
 
-  // Expected = total so far + average x days still to come. "Still to come"
-  // means today (if not logged yet) and the days after it. A past day that was
-  // skipped is not counted: that milk is not coming back.
-  const daysToCome = days.filter((d) => d >= today && !litresByDate.has(d)).length;
-  const expectedLitres = Math.round(totalLitres + averageLitres * daysToCome);
+  // Expected = total so far + average x days not yet logged (docs/screens.md).
+  // Every unlogged day of the period counts, including a past day that was forgotten.
+  const daysNotLogged = days.length - loggedDays;
+  const expectedLitres = Math.round(totalLitres + averageLitres * daysNotLogged);
 
   return {
     period,

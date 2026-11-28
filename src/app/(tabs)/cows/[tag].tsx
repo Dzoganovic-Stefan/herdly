@@ -61,7 +61,7 @@ export default function CowDetailScreen() {
         </View>
 
         <View style={styles.tiles}>
-          <InfoTile label={t.cowDetail.breed} value={cow.breed} />
+          <InfoTile label={t.cowDetail.breed} value={t.breeds[cow.breed]} />
           <InfoTile label={t.cowDetail.age} value={ageText(cow, today)} />
           {isYoung ? (
             <InfoTile

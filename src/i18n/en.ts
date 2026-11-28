@@ -18,6 +18,8 @@ export const en = {
     weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     today: 'Today',
   },
+  // Breed names as stored in the database -> text shown on screen.
+  breeds: { Simmental: 'Simmental', Holstein: 'Holstein' },
   common: {
     save: 'Save',
     cancel: 'Cancel',
@@ -92,7 +94,7 @@ export const en = {
     heatOrService: 'Heat or service',
     addTreatment: 'Add treatment',
     history: {
-      ai: 'Inseminated (AI)',
+      ai: 'Inseminated (AI) by the vet', // AI is always done by the vet (docs/product.md)
       bull: 'Served by the bull',
       calved: (n: number) => `Calved, calving no. ${n}`,
       born: (mother: number | null) => (mother ? `Born to #${mother}` : 'Born on the farm'),
@@ -186,7 +188,7 @@ export const en = {
     },
   },
   home: {
-    greeting: { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' },
+    greeting: 'Good morning',
     subtitle: (farm: string, date: string) => (farm ? `${farm} · ${date}` : date),
     offline: 'Saved offline',
     milk: {

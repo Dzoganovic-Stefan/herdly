@@ -19,12 +19,12 @@ export function CowRow({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={t.cows.rowLabel(cow.earTag, cow.breed, age, note)}
+      accessibilityLabel={t.cows.rowLabel(cow.earTag, t.breeds[cow.breed], age, note)}
       style={({ pressed }) => [styles.row, !isLast && styles.divider, pressed && styles.pressed]}
     >
       <TagChip earTag={cow.earTag} tone={tone} />
       <View style={styles.middle}>
-        <Text style={styles.title}>{cow.breed} · {age}</Text>
+        <Text style={styles.title}>{t.breeds[cow.breed]} · {age}</Text>
         {/* Neutral notes use the muted text color, others their status color. */}
         <Text style={[styles.note, { color: tone === 'neutral' ? colors.muted : status[tone].text }]}>
           {note}

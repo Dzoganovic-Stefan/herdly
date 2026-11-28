@@ -13,12 +13,6 @@ import { herdCounts } from '../../lib/cows';
 import { formatHomeDate } from '../../lib/format';
 import { colors, fonts, fontSizes, layout, status } from '../../theme';
 
-function greeting(): string {
-  const hour = new Date().getHours();
-  const g = t.home.greeting;
-  return hour < 12 ? g.morning : hour < 18 ? g.afternoon : g.evening;
-}
-
 // Home ("front page"): milk card, herd tiles and the cows that need attention.
 // Everything is read from the phone's own database, so it works without internet.
 // The static weather card from the mockup is left out until real weather exists.
@@ -34,7 +28,7 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <View style={styles.flex}>
-            <Text style={styles.title} accessibilityRole="header">{greeting()}</Text>
+            <Text style={styles.title} accessibilityRole="header">{t.home.greeting}</Text>
             <Text style={styles.subtitle}>
               {t.home.subtitle(view?.settings.farmName ?? '', formatHomeDate(today))}
             </Text>
