@@ -1,4 +1,5 @@
 import { Tabs } from 'expo-router';
+import { TabButton } from '../../components/TabButton';
 import { TabIcon } from '../../components/TabIcon';
 import { t } from '../../i18n/en';
 import { colors, fonts, fontSizes, layout } from '../../theme';
@@ -21,14 +22,9 @@ export default function TabsLayout() {
           borderTopWidth: 1,
           paddingTop: 8,
           paddingBottom: 8,
-          paddingHorizontal: 12,
+          paddingHorizontal: 8,
         },
-        tabBarItemStyle: {
-          borderRadius: 16,
-          marginHorizontal: 4,
-          minHeight: layout.minTouch,
-        },
-        tabBarActiveBackgroundColor: colors.primary,
+        tabBarButton: (props) => <TabButton {...props} />,
         tabBarLabelStyle: {
           fontFamily: fonts.bodyBold,
           fontSize: fontSizes.label,
