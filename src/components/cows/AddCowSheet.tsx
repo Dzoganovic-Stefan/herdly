@@ -6,7 +6,7 @@ import type { Breed, CowStatus } from '../../db/types';
 import { t } from '../../i18n';
 import type { CowData } from '../../lib/cows';
 import { parseDate } from '../../lib/dates';
-import { digitsOnly, parseCalvings, parseEarTag, typeCalvings, typeEarTag } from '../../lib/inputs';
+import { digitsOnly, parseCalvings, parseEarTag, parseMotherTag, typeCalvings, typeEarTag } from '../../lib/inputs';
 import { colors, fonts, status as statusColors } from '../../theme';
 import { Button } from '../Button';
 import { ChoiceChip } from '../ChoiceChip';
@@ -62,14 +62,14 @@ export function AddCowSheet({
         setError(problem === 'left' ? t.addCowForm.errorTagLeft : t.addCowForm.errorTagTaken);
         return;
       }
-      if (mother && Number(mother) === tag) return setError(t.addCowForm.errorMotherSelf);
+      if (mother && parseMotherTag(mother) === tag) return setError(t.addCowForm.errorMotherSelf);
       const values = {
         earTag: tag,
         breed,
         status,
         birthDate,
         // A cow born on the farm keeps her mother whatever her status.
-        motherEarTag: mother ? Number(mother) : null,
+        motherEarTag: parseMotherTag(mother),
         calvingCount: status === 'young' ? 0 : parseCalvings(calvings),
       };
       if (cow) await updateCow(db, cow.id, values);
