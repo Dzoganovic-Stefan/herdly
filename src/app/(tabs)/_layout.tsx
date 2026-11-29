@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { TabButton } from '../../components/TabButton';
 import { TabItem } from '../../components/TabItem';
+import { resetCowsToList } from '../../lib/cowsStack';
 import { useTabBarBottom } from '../../hooks/useTabBarSpace';
 import { t, useLanguage } from '../../i18n';
 import { colors, fonts, fontSizes, layout } from '../../theme';
@@ -59,12 +60,7 @@ export default function TabsLayout() {
           // the list. Tapping the tab while already on it is handled by the
           // stack itself. The back button inside a cow is untouched, so the
           // search text and the selected filter survive that trip.
-          tabPress: () => {
-            const stack = navigation.getState().routes.find((r: { name: string; state?: { key?: string; index?: number } }) => r.name === 'cows')?.state;
-            if (stack?.key && (stack.index ?? 0) > 0) {
-              navigation.dispatch({ type: 'POP_TO_TOP', target: stack.key });
-            }
-          },
+          tabPress: () => resetCowsToList(navigation),
         })}
         options={{
           title: t.tabs.cows,

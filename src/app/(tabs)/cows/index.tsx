@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChoiceChip } from '../../../components/ChoiceChip';
@@ -22,6 +22,18 @@ export default function CowsScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
   const [adding, setAdding] = useState(false);
+
+  // Links on Home open this list with a filter (?filter=milking). Apply it,
+  // clear the search so the filter is not hidden by old typing, then remove
+  // the param so the same link works again next time.
+  const { filter: filterParam } = useLocalSearchParams<{ filter?: string }>();
+  useEffect(() => {
+    const wanted = FILTERS.find((f) => f === filterParam);
+    if (!wanted) return;
+    setFilter(wanted);
+    setSearch('');
+    router.setParams({ filter: undefined });
+  }, [filterParam, router]);
 
   const counts = useMemo(() => (cows ? herdCounts(cows) : null), [cows]);
 

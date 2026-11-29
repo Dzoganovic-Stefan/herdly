@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useOpenCows } from '../../hooks/useOpenCows';
 import { t } from '../../i18n';
 import type { Tone } from '../../lib/cowText';
 import type { AttentionItem } from '../../lib/attention';
@@ -40,14 +40,14 @@ function describe(item: AttentionItem, today: string): { title: string; sub: str
 
 export function AttentionList({ items, today }: { items: AttentionItem[]; today: string }) {
   const a = t.home.attention;
-  const router = useRouter();
+  const { openList, openCow } = useOpenCows();
 
   return (
     <View>
       <View style={styles.titleRow}>
         <Text style={styles.title} accessibilityRole="header">{a.title}</Text>
         <Pressable
-          onPress={() => router.push('/cows')}
+          onPress={() => openList('all')}
           accessibilityRole="link"
           style={styles.link}
         >
@@ -67,7 +67,7 @@ export function AttentionList({ items, today }: { items: AttentionItem[]; today:
           return (
             <Pressable
               key={item.cow.id}
-              onPress={() => router.push(`/cows/${item.cow.earTag}`)}
+              onPress={() => openCow(item.cow.earTag)}
               accessibilityRole="button"
               accessibilityLabel={a.rowLabel(item.cow.earTag, title, sub)}
               style={({ pressed }) => [styles.row, i < items.length - 1 && styles.divider, pressed && styles.pressed]}

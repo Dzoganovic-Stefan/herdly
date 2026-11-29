@@ -1,19 +1,20 @@
-import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useOpenCows } from '../../hooks/useOpenCows';
 import { t } from '../../i18n';
+import type { Filter } from '../../lib/cows';
 import { colors, fonts, fontSizes, status } from '../../theme';
 
 type Counts = { all: number; milking: number; dry: number; pregnant: number };
 
-// Four tiles: total, milking (green), dry, pregnant (blue). Each opens the Cows tab.
+// Four tiles: total, milking (green), dry, pregnant (blue). Each opens the Cows list with that filter.
 export function HerdTiles({ counts }: { counts: Counts }) {
-  const router = useRouter();
+  const { openList } = useOpenCows();
   const h = t.home.herd;
-  const tiles = [
-    { label: h.cows, value: counts.all, color: colors.ink },
-    { label: h.milking, value: counts.milking, color: status.good.text },
-    { label: h.dry, value: counts.dry, color: colors.ink },
-    { label: h.pregnant, value: counts.pregnant, color: status.info.text },
+  const tiles: { label: string; value: number; color: string; filter: Filter }[] = [
+    { label: h.cows, value: counts.all, color: colors.ink, filter: 'all' },
+    { label: h.milking, value: counts.milking, color: status.good.text, filter: 'milking' },
+    { label: h.dry, value: counts.dry, color: colors.ink, filter: 'dry' },
+    { label: h.pregnant, value: counts.pregnant, color: status.info.text, filter: 'pregnant' },
   ];
 
   return (
@@ -21,7 +22,7 @@ export function HerdTiles({ counts }: { counts: Counts }) {
       {tiles.map((tile) => (
         <Pressable
           key={tile.label}
-          onPress={() => router.push('/cows')}
+          onPress={() => openList(tile.filter)}
           accessibilityRole="button"
           accessibilityLabel={`${tile.label}: ${tile.value}`}
           style={({ pressed }) => [styles.tile, pressed && { backgroundColor: colors.chipFill }]}
