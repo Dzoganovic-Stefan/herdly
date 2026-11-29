@@ -4,6 +4,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { addCow, earTagProblem } from '../../db/queries';
 import type { Breed } from '../../db/types';
 import { t } from '../../i18n';
+import { parseEarTag, typeEarTag } from '../../lib/inputs';
 import { colors, fonts, status as statusColors } from '../../theme';
 import { Button } from '../Button';
 import { ChoiceChip } from '../ChoiceChip';
@@ -38,8 +39,8 @@ export function CalfSheet({
   }, [visible, motherBreed, birthDate]);
 
   async function save() {
-    const tag = Number(earTag);
-    if (!earTag || !Number.isInteger(tag) || tag <= 0) return setError(t.addCowForm.errorTag);
+    const tag = parseEarTag(earTag);
+    if (tag === null) return setError(t.addCowForm.errorTag);
     setSaving(true);
     try {
       const problem = await earTagProblem(db, tag);
@@ -66,7 +67,7 @@ export function CalfSheet({
         <TextInput
           style={inputStyle}
           value={earTag}
-          onChangeText={(v) => setEarTag(v.replace(/\D/g, '').slice(0, 9))}
+          onChangeText={(v) => setEarTag(typeEarTag(v))}
           keyboardType="number-pad"
           placeholder={t.addCowForm.earTagPlaceholder}
           placeholderTextColor={colors.muted}

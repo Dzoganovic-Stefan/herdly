@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { t } from '../../i18n';
+import { clampLitres, parseLitres, typeLitres } from '../../lib/inputs';
 import { formatDayWithWeekday, formatEuro, formatNumber } from '../../lib/format';
 import { colors, fonts, fontSizes, layout } from '../../theme';
 import { Badge } from '../Badge';
 import { Button } from '../Button';
 
 const STEP = 5; // litres per tap
-const MAX_LITRES = 9999;
 
 // "Today's tank": a stepper (5 L per tap) plus typing an exact value by
 // tapping the number. Saving writes one row for today (see saveMilkEntry).
@@ -28,7 +28,7 @@ export function TankCard({
   // When the data (re)loads, start from the new value.
   useEffect(() => setLitres(startLitres), [startLitres]);
 
-  const clamp = (n: number) => Math.max(0, Math.min(MAX_LITRES, n));
+  const clamp = clampLitres;
 
   function startEditing() {
     setDraft(String(litres));
@@ -36,8 +36,8 @@ export function TankCard({
   }
 
   function finishEditing() {
-    const n = parseInt(draft, 10);
-    if (!Number.isNaN(n)) setLitres(clamp(n));
+    const n = parseLitres(draft);
+    if (n !== null) setLitres(n);
     setEditing(false);
   }
 
@@ -74,7 +74,7 @@ export function TankCard({
             <TextInput
               style={styles.valueInput}
               value={draft}
-              onChangeText={(v) => setDraft(v.replace(/\D/g, '').slice(0, 4))}
+              onChangeText={(v) => setDraft(typeLitres(v))}
               keyboardType="number-pad"
               autoFocus
               selectTextOnFocus

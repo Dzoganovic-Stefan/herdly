@@ -6,12 +6,11 @@ import type { Breed, CowStatus } from '../../db/types';
 import { t } from '../../i18n';
 import type { CowData } from '../../lib/cows';
 import { parseDate } from '../../lib/dates';
+import { digitsOnly, parseCalvings, parseEarTag, typeCalvings, typeEarTag } from '../../lib/inputs';
 import { colors, fonts, status as statusColors } from '../../theme';
 import { Button } from '../Button';
 import { ChoiceChip } from '../ChoiceChip';
 import { Field, inputStyle, Sheet } from '../Sheet';
-
-const digitsOnly = (text: string) => text.replace(/\D/g, '');
 
 // "Add a cow" form, also used as the "Edit cow" form: pass `cow` to edit her.
 // Birth date is typed as day / month / year because a stepper would take far
@@ -50,8 +49,8 @@ export function AddCowSheet({
   }, [visible, cow]);
 
   async function save() {
-    const tag = Number(earTag);
-    if (!earTag || !Number.isInteger(tag) || tag <= 0) return setError(t.addCowForm.errorTag);
+    const tag = parseEarTag(earTag);
+    if (tag === null) return setError(t.addCowForm.errorTag);
     const birthDate = parseDate(day, month, year);
     if (!birthDate || birthDate > today) return setError(t.addCowForm.errorDate);
 
@@ -71,7 +70,7 @@ export function AddCowSheet({
         birthDate,
         // A cow born on the farm keeps her mother whatever her status.
         motherEarTag: mother ? Number(mother) : null,
-        calvingCount: status === 'young' ? 0 : Number(calvings || '0'),
+        calvingCount: status === 'young' ? 0 : parseCalvings(calvings),
       };
       if (cow) await updateCow(db, cow.id, values);
       else await addCow(db, values);
@@ -89,7 +88,7 @@ export function AddCowSheet({
         <TextInput
           style={inputStyle}
           value={earTag}
-          onChangeText={(v) => setEarTag(digitsOnly(v).slice(0, 9))}
+          onChangeText={(v) => setEarTag(typeEarTag(v))}
           keyboardType="number-pad"
           placeholder={t.addCowForm.earTagPlaceholder}
           placeholderTextColor={colors.muted}
@@ -158,7 +157,7 @@ export function AddCowSheet({
           <TextInput
             style={inputStyle}
             value={calvings}
-            onChangeText={(v) => setCalvings(digitsOnly(v).slice(0, 2))}
+            onChangeText={(v) => setCalvings(typeCalvings(v))}
             keyboardType="number-pad"
             placeholderTextColor={colors.muted}
           />

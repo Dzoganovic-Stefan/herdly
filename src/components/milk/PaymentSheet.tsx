@@ -4,6 +4,7 @@ import { Alert, StyleSheet, Text, TextInput } from 'react-native';
 import { addReceivedPayment, deleteReceivedPayment, updateReceivedPayment } from '../../db/milkQueries';
 import { t } from '../../i18n';
 import { formatDay, formatEuro, formatInputNumber, formatNumber, formatPeriod } from '../../lib/format';
+import { parseAmount, typeAmount } from '../../lib/inputs';
 import type { PastPeriod, ReceivedPayment } from '../../lib/milk';
 import { colors, fonts, fontSizes, status } from '../../theme';
 import { Button } from '../Button';
@@ -39,15 +40,15 @@ export function PaymentSheet({
   }, [period, editing, today]);
 
   // Accept "500,00" as well as "500.00" (phone keyboards often give a comma).
-  const normalized = amountText.replace(',', '.');
-  const valid = /^\d+(\.\d{1,2})?$/.test(normalized) && Number(normalized) > 0;
+  const amount = parseAmount(amountText);
+  const valid = amount !== null;
 
   async function save() {
-    if (!period || !valid) return;
+    if (!period || amount === null) return;
     setSaving(true);
     try {
-      if (editing) await updateReceivedPayment(db, editing.id, paidOn, Number(normalized));
-      else await addReceivedPayment(db, period.period.start, paidOn, Number(normalized));
+      if (editing) await updateReceivedPayment(db, editing.id, paidOn, amount);
+      else await addReceivedPayment(db, period.period.start, paidOn, amount);
       onSaved();
     } finally {
       setSaving(false);
@@ -81,7 +82,7 @@ export function PaymentSheet({
             <TextInput
               style={inputStyle}
               value={amountText}
-              onChangeText={(v) => setAmountText(v.replace(/[^0-9.,]/g, '').slice(0, 10))}
+              onChangeText={(v) => setAmountText(typeAmount(v))}
               keyboardType="decimal-pad"
               placeholder={f.amountPlaceholder}
               placeholderTextColor={colors.muted}
