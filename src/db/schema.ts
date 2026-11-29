@@ -93,6 +93,48 @@ export const MIGRATIONS: string[] = [
   UPDATE settings SET farm_name = 'Moja farma', dairy_name = 'Moja mljekara'
     WHERE farm_name = 'My farm' AND dairy_name = 'My dairy';
   `,
+
+  // Version 4: what the dairy owes, and the money actually received.
+  // - milk_periods: one row per finished period. It stores the price per litre
+  //   AT THAT TIME and the amount due, so a later price change never rewrites
+  //   history.
+  // - payments_received: money that arrived for a period. A period can have
+  //   several (part payments). "Paid", "remaining" and the state are always
+  //   calculated from these rows, never stored.
+  // The old payments table is copied over (one period + one received payment
+  // per old row) and then dropped. The old amount was what the dairy paid, so
+  // it becomes the amount due too (the period counts as paid in full), and the
+  // price is amount / litres.
+  `
+  CREATE TABLE milk_periods (
+    period_start TEXT PRIMARY KEY,
+    period_end TEXT NOT NULL,
+    litres INTEGER NOT NULL,
+    price_per_litre_eur REAL NOT NULL,
+    amount_due_eur REAL NOT NULL
+  );
+
+  CREATE TABLE payments_received (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    period_start TEXT NOT NULL REFERENCES milk_periods(period_start) ON DELETE CASCADE,
+    paid_on TEXT NOT NULL,
+    amount_eur REAL NOT NULL CHECK (amount_eur > 0)
+  );
+
+  CREATE INDEX idx_payments_received_period ON payments_received(period_start);
+
+  INSERT INTO milk_periods (period_start, period_end, litres, price_per_litre_eur, amount_due_eur)
+  SELECT period_start, period_end, litres,
+         CASE WHEN litres > 0 THEN ROUND(amount_eur / litres, 4)
+              ELSE COALESCE((SELECT price_per_litre_eur FROM settings WHERE id = 1), 0.42) END,
+         amount_eur
+  FROM payments;
+
+  INSERT INTO payments_received (period_start, paid_on, amount_eur)
+  SELECT period_start, paid_on, amount_eur FROM payments WHERE amount_eur > 0;
+
+  DROP TABLE payments;
+  `,
 ];
 
 // What the settings row holds on a fresh install (migrations 2 and 3). Used
@@ -113,7 +155,8 @@ export const ALL_TABLES_CHILDREN_FIRST = [
   'treatments',
   'cows',
   'milk_entries',
-  'payments',
+  'payments_received',
+  'milk_periods',
   // 'settings' is not here: it is a single row that must always exist, and it
   // holds the chosen language. wipeAllData() resets its values instead.
 ];

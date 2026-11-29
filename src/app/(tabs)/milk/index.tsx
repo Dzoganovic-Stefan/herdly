@@ -1,26 +1,24 @@
+import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { DailyBreakdown } from '../../components/milk/DailyBreakdown';
-import { LitresChart } from '../../components/milk/LitresChart';
-import { PaymentSheet } from '../../components/milk/PaymentSheet';
-import { PaymentsList } from '../../components/milk/PaymentsList';
-import { PeriodHero } from '../../components/milk/PeriodHero';
-import { TankCard } from '../../components/milk/TankCard';
-import { saveMilkEntry } from '../../db/milkQueries';
-import { useTabBarSpace } from '../../hooks/useTabBarSpace';
-import { useMilk } from '../../hooks/useMilk';
-import { t, useLanguage } from '../../i18n';
-import type { PastPeriod } from '../../lib/milk';
-import { colors, fonts, fontSizes, layout } from '../../theme';
+import { DailyBreakdown } from '../../../components/milk/DailyBreakdown';
+import { LitresChart } from '../../../components/milk/LitresChart';
+import { PaymentsList } from '../../../components/milk/PaymentsList';
+import { PeriodHero } from '../../../components/milk/PeriodHero';
+import { TankCard } from '../../../components/milk/TankCard';
+import { saveMilkEntry } from '../../../db/milkQueries';
+import { useTabBarSpace } from '../../../hooks/useTabBarSpace';
+import { useMilk } from '../../../hooks/useMilk';
+import { t, useLanguage } from '../../../i18n';
+import { colors, fonts, fontSizes, layout } from '../../../theme';
 
 export default function MilkScreen() {
   const db = useSQLiteContext();
+  const router = useRouter();
   useLanguage(); // redraw this screen (and everything in it) when the language changes
   const tabBarSpace = useTabBarSpace(); // the floating tab bar covers the bottom
   const { view, today, reload } = useMilk();
-  const [editingPayment, setEditingPayment] = useState<PastPeriod | null>(null);
 
   async function saveTank(litres: number) {
     await saveMilkEntry(db, today, litres);
@@ -67,17 +65,11 @@ export default function MilkScreen() {
             />
 
             <Text style={styles.sectionTitle} accessibilityRole="header">{t.milk.payments.title}</Text>
-            <PaymentsList periods={view.past} today={today} onPress={setEditingPayment} />
+            <PaymentsList periods={view.past} today={today} onPress={(p) => router.push(`/milk/${p.period.start}`)} />
           </>
         )}
       </ScrollView>
 
-      <PaymentSheet
-        period={editingPayment}
-        today={today}
-        onClose={() => setEditingPayment(null)}
-        onSaved={() => { setEditingPayment(null); reload(); }}
-      />
     </SafeAreaView>
   );
 }

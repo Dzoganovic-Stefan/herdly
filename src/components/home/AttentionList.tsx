@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useOpenCows } from '../../hooks/useOpenCows';
+import { useHomeLinks } from '../../hooks/useHomeLinks';
 import { t } from '../../i18n';
 import type { Tone } from '../../lib/cowText';
 import type { AttentionItem } from '../../lib/attention';
@@ -40,7 +40,7 @@ function describe(item: AttentionItem, today: string): { title: string; sub: str
 
 export function AttentionList({ items, today }: { items: AttentionItem[]; today: string }) {
   const a = t.home.attention;
-  const { openList, openCow } = useOpenCows();
+  const { openList, openCow } = useHomeLinks();
 
   return (
     <View>

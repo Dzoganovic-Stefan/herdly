@@ -1,42 +1,53 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput } from 'react-native';
-import { savePayment } from '../../db/milkQueries';
+import { Alert, StyleSheet, Text, TextInput } from 'react-native';
+import { addReceivedPayment, deleteReceivedPayment, updateReceivedPayment } from '../../db/milkQueries';
 import { t } from '../../i18n';
-import { formatEuro, formatInputNumber, formatNumber, formatPeriod } from '../../lib/format';
-import type { PastPeriod } from '../../lib/milk';
-import { colors, fonts, fontSizes } from '../../theme';
+import { formatDay, formatEuro, formatInputNumber, formatNumber, formatPeriod } from '../../lib/format';
+import type { PastPeriod, ReceivedPayment } from '../../lib/milk';
+import { colors, fonts, fontSizes, status } from '../../theme';
 import { Button } from '../Button';
 import { DateStepper } from '../DateStepper';
 import { Field, inputStyle, Sheet } from '../Sheet';
 
-// Record or correct what the dairy actually paid for a finished period.
+// Add a payment the dairy made for a finished period, or edit / remove one
+// that was entered before (`editing`). A period can have several payments.
 export function PaymentSheet({
-  period, today, onClose, onSaved,
-}: { period: PastPeriod | null; today: string; onClose: () => void; onSaved: () => void }) {
+  period, editing, today, onClose, onSaved,
+}: {
+  period: PastPeriod | null; // the sheet is open while this is set
+  editing: ReceivedPayment | null; // null = adding a new payment
+  today: string;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
   const db = useSQLiteContext();
   const [amountText, setAmountText] = useState('');
   const [paidOn, setPaidOn] = useState(today);
   const [saving, setSaving] = useState(false);
 
-  // Fill the form each time a period is opened.
+  // Fill the form each time the sheet opens. A new payment starts with what is
+  // still owed (the usual case: the rest arrives in one go).
   useEffect(() => {
-    if (period) {
-      setAmountText(formatInputNumber(period.amountEur, 2));
-      setPaidOn(period.payment?.paidOn ?? today);
-      setSaving(false);
-    }
-  }, [period, today]);
+    if (!period) return;
+    const remaining = period.account.remainingEur;
+    setAmountText(
+      editing ? formatInputNumber(editing.amountEur, 2) : remaining > 0 ? formatInputNumber(remaining, 2) : '',
+    );
+    setPaidOn(editing?.paidOn ?? today);
+    setSaving(false);
+  }, [period, editing, today]);
 
-  // Accept "2528,82" as well as "2528.82" (phone keyboards often give a comma).
+  // Accept "500,00" as well as "500.00" (phone keyboards often give a comma).
   const normalized = amountText.replace(',', '.');
-  const valid = /^\d+(\.\d{1,2})?$/.test(normalized);
+  const valid = /^\d+(\.\d{1,2})?$/.test(normalized) && Number(normalized) > 0;
 
   async function save() {
     if (!period || !valid) return;
     setSaving(true);
     try {
-      await savePayment(db, period.period, period.litres, Number(normalized), paidOn);
+      if (editing) await updateReceivedPayment(db, editing.id, paidOn, Number(normalized));
+      else await addReceivedPayment(db, period.period.start, paidOn, Number(normalized));
       onSaved();
     } finally {
       setSaving(false);
@@ -45,8 +56,23 @@ export function PaymentSheet({
 
   const f = t.milk.paymentForm;
 
+  function confirmRemove() {
+    if (!editing) return;
+    Alert.alert(f.removeTitle, f.removeBody(formatDay(editing.paidOn, today), formatEuro(editing.amountEur)), [
+      { text: t.common.cancel, style: 'cancel' },
+      {
+        text: f.removeConfirm,
+        style: 'destructive',
+        onPress: async () => {
+          await deleteReceivedPayment(db, editing.id);
+          onSaved();
+        },
+      },
+    ]);
+  }
+
   return (
-    <Sheet visible={period !== null} title={f.title} onClose={onClose}>
+    <Sheet visible={period !== null} title={editing ? f.editTitle : f.title} onClose={onClose}>
       {period && (
         <>
           <Text style={styles.period}>{f.period(formatPeriod(period.period), formatNumber(period.litres))}</Text>
@@ -59,8 +85,10 @@ export function PaymentSheet({
               keyboardType="decimal-pad"
               placeholder={f.amountPlaceholder}
               placeholderTextColor={colors.muted}
+              accessibilityLabel={f.amount}
             />
-            <Text style={styles.hint}>{f.calculated(formatEuro(period.calculatedEur))}</Text>
+            {amountText !== '' && !valid && <Text style={styles.error}>{f.errorAmount}</Text>}
+            <Text style={styles.hint}>{f.owed(formatEuro(period.account.remainingEur))}</Text>
           </Field>
 
           <Field label={f.paidOn}>
@@ -68,6 +96,7 @@ export function PaymentSheet({
           </Field>
 
           <Button label={t.common.save} onPress={save} disabled={!valid || saving} />
+          {editing && <Button label={f.remove} variant="outline" onPress={confirmRemove} />}
         </>
       )}
     </Sheet>
@@ -77,4 +106,5 @@ export function PaymentSheet({
 const styles = StyleSheet.create({
   period: { fontFamily: fonts.bodyBold, fontSize: fontSizes.cardTitle, color: colors.ink },
   hint: { fontFamily: fonts.bodyMedium, fontSize: fontSizes.body, color: colors.muted },
+  error: { fontFamily: fonts.bodySemi, fontSize: fontSizes.body, color: status.danger.text },
 });

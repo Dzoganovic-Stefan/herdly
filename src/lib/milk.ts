@@ -6,14 +6,6 @@ import { previousPeriod, type Period } from './periods';
 
 export type MilkEntry = { date: string; litres: number };
 
-export type PaymentRow = {
-  periodStart: string;
-  periodEnd: string;
-  litres: number;
-  amountEur: number;
-  paidOn: string;
-};
-
 export type Settings = {
   farmName: string;
   dairyName: string;
@@ -86,36 +78,76 @@ export function suggestedTankLitres(entries: MilkEntry[], today: string): number
   return earlier ? earlier.litres : 0;
 }
 
-export type PastPeriod = {
+// One payment that arrived for a period (a period can have several).
+export type ReceivedPayment = { id: number; paidOn: string; amountEur: number };
+
+// What is owed for a finished period, with the money received so far.
+// The price is the price per litre AT THAT TIME: changing the price in
+// Settings later does not change old periods.
+export type PeriodRecord = {
   period: Period;
   litres: number;
-  calculatedEur: number; // litres x price
-  payment: PaymentRow | null; // null = dairy has not paid (or not recorded yet)
-  amountEur: number; // what was actually paid, or the calculated amount if unpaid
+  pricePerLitreEur: number;
+  amountDueEur: number;
+  received: ReceivedPayment[];
 };
 
-// Finished periods, newest first, for the Payments list. Litres come from the
-// milk entries; the amount is the recorded payment if there is one.
+export type PeriodState = 'unpaid' | 'partial' | 'paid';
+
+// Derived, never stored (docs/data-model.md):
+// paid = sum of received payments, remaining = due - paid (never negative),
+// state: unpaid (nothing received) / partial (some, but less than due) / paid (due or more).
+export type PeriodAccount = {
+  dueEur: number;
+  paidEur: number;
+  remainingEur: number;
+  surplusEur: number; // received more than due; 0 otherwise
+  state: PeriodState;
+};
+
+const toCents = (eur: number) => Math.round(eur * 100);
+
+// Works in whole cents so 0.1 + 0.2 style rounding never decides the state.
+export function accountOf(dueEur: number, received: ReceivedPayment[]): PeriodAccount {
+  const due = toCents(dueEur);
+  const paid = received.reduce((sum, p) => sum + toCents(p.amountEur), 0);
+  return {
+    dueEur: due / 100,
+    paidEur: paid / 100,
+    remainingEur: Math.max(0, due - paid) / 100,
+    surplusEur: Math.max(0, paid - due) / 100,
+    state: paid <= 0 ? 'unpaid' : paid >= due ? 'paid' : 'partial',
+  };
+}
+
+export type PastPeriod = PeriodRecord & { account: PeriodAccount };
+
+// Finished periods, newest first, for the Payments list. A period that was
+// already saved keeps its own litres and price. One that has not been saved yet
+// (the app was not opened since it ended) is calculated from the milk entries
+// at the current price; the database layer saves it on the next load.
 export function pastPeriods(
-  entries: MilkEntry[], payments: PaymentRow[], current: Period, pricePerLitre: number, limit = 8,
+  entries: MilkEntry[], records: PeriodRecord[], current: Period, pricePerLitre: number, limit = 8,
 ): PastPeriod[] {
-  const dates = [...entries.map((e) => e.date), ...payments.map((p) => p.periodStart)];
+  const dates = [...entries.map((e) => e.date), ...records.map((r) => r.period.start)];
   if (dates.length === 0) return [];
   const earliest = dates.sort()[0];
 
   const result: PastPeriod[] = [];
   let period = previousPeriod(current);
   while (period.end >= earliest && result.length < limit) {
-    const payment = payments.find((p) => p.periodStart === period.start) ?? null;
-    const fromEntries = entries
-      .filter((e) => e.date >= period.start && e.date <= period.end)
-      .reduce((sum, e) => sum + e.litres, 0);
-    const litres = fromEntries > 0 ? fromEntries : payment?.litres ?? 0;
-    const calculatedEur = roundCents(litres * pricePerLitre);
+    const saved = records.find((r) => r.period.start === period.start);
+    const litres = saved
+      ? saved.litres
+      : entries.filter((e) => e.date >= period.start && e.date <= period.end).reduce((sum, e) => sum + e.litres, 0);
 
     // Skip empty periods nobody was paid for.
-    if (litres > 0 || payment) {
-      result.push({ period, litres, calculatedEur, payment, amountEur: payment?.amountEur ?? calculatedEur });
+    if (litres > 0 || saved) {
+      const record: PeriodRecord = saved ?? {
+        period, litres, pricePerLitreEur: pricePerLitre,
+        amountDueEur: roundCents(litres * pricePerLitre), received: [],
+      };
+      result.push({ ...record, account: accountOf(record.amountDueEur, record.received) });
     }
     period = previousPeriod(period);
   }

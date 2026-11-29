@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useOpenCows } from '../../hooks/useOpenCows';
+import { useHomeLinks } from '../../hooks/useHomeLinks';
 import { t } from '../../i18n';
 import type { Filter } from '../../lib/cows';
 import { colors, fonts, fontSizes, status } from '../../theme';
@@ -8,7 +8,7 @@ type Counts = { all: number; milking: number; dry: number; pregnant: number };
 
 // Four tiles: total, milking (green), dry, pregnant (blue). Each opens the Cows list with that filter.
 export function HerdTiles({ counts }: { counts: Counts }) {
-  const { openList } = useOpenCows();
+  const { openList } = useHomeLinks();
   const h = t.home.herd;
   const tiles: { label: string; value: number; color: string; filter: Filter }[] = [
     { label: h.cows, value: counts.all, color: colors.ink, filter: 'all' },

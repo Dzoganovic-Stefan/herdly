@@ -14,7 +14,7 @@ export function useMilk() {
   const today = todayIso();
 
   const reload = useCallback(async () => {
-    setData(await loadMilkData(db));
+    setData(await loadMilkData(db, todayIso()));
   }, [db]);
 
   useFocusEffect(
@@ -30,7 +30,7 @@ export function useMilk() {
     return {
       settings: data.settings,
       summary: summarizePeriod(data.entries, period, today, price),
-      past: pastPeriods(data.entries, data.payments, period, price),
+      past: pastPeriods(data.entries, data.periods, period, price),
       tankStart: suggestedTankLitres(data.entries, today),
     };
   }, [data, today]);

@@ -217,9 +217,14 @@ async function insertSampleData(db: Db, data: SampleData): Promise<void> {
     await db.runAsync('INSERT INTO milk_entries (date, litres) VALUES (?, ?)', m.date, m.litres);
   }
   for (const p of data.payments) {
+    // The sample dairy paid everything in full, in one payment, at EUR 0.42.
     await db.runAsync(
-      'INSERT INTO payments (period_start, period_end, litres, amount_eur, paid_on) VALUES (?, ?, ?, ?, ?)',
-      p.period.start, p.period.end, p.litres, p.amountEur, p.paidOn,
+      'INSERT INTO milk_periods (period_start, period_end, litres, price_per_litre_eur, amount_due_eur) VALUES (?, ?, ?, ?, ?)',
+      p.period.start, p.period.end, p.litres, 0.42, p.amountEur,
+    );
+    await db.runAsync(
+      'INSERT INTO payments_received (period_start, paid_on, amount_eur) VALUES (?, ?, ?)',
+      p.period.start, p.paidOn, p.amountEur,
     );
   }
 }

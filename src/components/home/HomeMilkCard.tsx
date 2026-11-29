@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useHomeLinks } from '../../hooks/useHomeLinks';
 import { t } from '../../i18n';
 import { formatDay, formatEuro, formatNumber } from '../../lib/format';
 import type { PeriodSummary } from '../../lib/milk';
@@ -7,7 +7,7 @@ import { colors, fonts, fontSizes, layout, status } from '../../theme';
 
 // The dark milk card on Home. Tapping it opens the Milk tab.
 export function HomeMilkCard({ summary, today }: { summary: PeriodSummary; today: string }) {
-  const router = useRouter();
+  const { openMilk } = useHomeLinks();
   const m = t.home.milk;
   const litres = formatNumber(summary.totalLitres);
 
@@ -16,7 +16,7 @@ export function HomeMilkCard({ summary, today }: { summary: PeriodSummary; today
 
   return (
     <Pressable
-      onPress={() => router.push('/milk')}
+      onPress={openMilk}
       accessibilityRole="button"
       accessibilityLabel={`${m.label(formatDay(summary.period.end, today))}. ${m.accessible(litres, summary.totalLitres, summary.daysToPayday, footer)}`}
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.92 }]}

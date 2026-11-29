@@ -1,13 +1,13 @@
 import { Tabs } from 'expo-router';
 import { TabButton } from '../../components/TabButton';
 import { TabItem } from '../../components/TabItem';
-import { resetCowsToList } from '../../lib/cowsStack';
+import { resetTabToMain } from '../../lib/tabStacks';
 import { useTabBarBottom } from '../../hooks/useTabBarSpace';
 import { t, useLanguage } from '../../i18n';
 import { colors, fonts, fontSizes, layout } from '../../theme';
 
 // Bottom tab bar. File names in this folder become the tabs:
-// index.tsx = Home, cows/ = Cows, milk.tsx = Milk, settings.tsx = Settings.
+// index.tsx = Home, cows/ = Cows, milk/ = Milk, settings.tsx = Settings.
 // Design: floating rounded bar, icons only; the active tab has a soft pill (see TabItem).
 export default function TabsLayout() {
   const bottom = useTabBarBottom();
@@ -60,7 +60,7 @@ export default function TabsLayout() {
           // the list. Tapping the tab while already on it is handled by the
           // stack itself. The back button inside a cow is untouched, so the
           // search text and the selected filter survive that trip.
-          tabPress: () => resetCowsToList(navigation),
+          tabPress: () => resetTabToMain(navigation, 'cows'),
         })}
         options={{
           title: t.tabs.cows,
@@ -70,6 +70,11 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="milk"
+        listeners={({ navigation }) => ({
+          // Same as Cows: tapping Milk always lands on the main screen, never on
+          // a payment period that was left open.
+          tabPress: () => resetTabToMain(navigation, 'milk'),
+        })}
         options={{
           title: t.tabs.milk,
           tabBarAccessibilityLabel: t.tabs.milk,

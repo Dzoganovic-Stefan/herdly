@@ -7,9 +7,11 @@ import { Button } from '../../components/Button';
 import { Field, inputStyle } from '../../components/Sheet';
 import { useTabBarSpace } from '../../hooks/useTabBarSpace';
 import { ChoiceChip } from '../../components/ChoiceChip';
+import { snapshotFinishedPeriods } from '../../db/milkQueries';
 import { loadSettings, saveLanguage, saveSettings } from '../../db/settingsQueries';
 import { resetSampleData, wipeAllData } from '../../db/seed';
 import { LANGUAGES, setLanguage, t, useLanguage, type Language } from '../../i18n';
+import { todayIso } from '../../lib/dates';
 import { formatInputNumber } from '../../lib/format';
 import { parseName, parsePeriodDays, parsePrice } from '../../lib/settingsForm';
 import { colors, fonts, fontSizes, layout, status } from '../../theme';
@@ -82,6 +84,9 @@ export default function SettingsScreen() {
     if (farmName === null || dairyName === null || price === null || days === null) return;
 
     try {
+      // Keep the OLD price for periods that already ended, before the new one is saved.
+      const before = await loadSettings(db);
+      await snapshotFinishedPeriods(db, todayIso(), before.pricePerLitreEur);
       await saveSettings(db, {
         farmName, dairyName, pricePerLitreEur: price, paymentPeriodDays: days,
       });

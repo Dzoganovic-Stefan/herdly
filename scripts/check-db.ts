@@ -79,14 +79,17 @@ async function checkFor(today: string) {
   const sofar = one<{ s: number | null }>(db, 'SELECT SUM(litres) s FROM milk_entries WHERE date >= ? AND date <= ?', period.start, period.end).s;
   console.log(`     litres so far this period (${period.start}..${period.end}): ${sofar}`);
 
-  check('2 payments', count(db, 'SELECT COUNT(*) n FROM payments'), 2);
-  const pays = db.raw.prepare('SELECT * FROM payments ORDER BY period_start DESC').all() as
-    { period_start: string; period_end: string; litres: number; amount_eur: number }[];
+  check('2 finished periods saved', count(db, 'SELECT COUNT(*) n FROM milk_periods'), 2);
+  check('2 payments received', count(db, 'SELECT COUNT(*) n FROM payments_received'), 2);
+  const pays = db.raw.prepare('SELECT * FROM milk_periods ORDER BY period_start DESC').all() as
+    { period_start: string; period_end: string; litres: number; amount_due_eur: number }[];
   for (const p of pays) {
     const sum = one<{ s: number }>(db, 'SELECT SUM(litres) s FROM milk_entries WHERE date >= ? AND date <= ?', p.period_start, p.period_end).s;
     check(`milk entries add up for ${p.period_start}..${p.period_end}`, sum, p.litres);
+    const paid = one<{ s: number }>(db, 'SELECT SUM(amount_eur) s FROM payments_received WHERE period_start = ?', p.period_start).s;
+    check(`sample period ${p.period_start} is paid exactly`, paid, p.amount_due_eur);
   }
-  check('amounts 2528.82 and 2356.2', pays.map((p) => p.amount_eur), [2528.82, 2356.2]);
+  check('amounts 2528.82 and 2356.2', pays.map((p) => p.amount_due_eur), [2528.82, 2356.2]);
 
   check('foreign keys valid', db.raw.prepare('PRAGMA foreign_key_check').all().length, 0);
 

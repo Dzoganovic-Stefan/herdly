@@ -18,10 +18,12 @@ All data lives in a local SQLite database on the phone. Dates are stored as ISO 
 - `heat_events`: `cow_id`, `date`
 - `treatments`: `cow_id`, `date`, `reason`, `withdrawal_ends_on` (nullable)
 - `milk_entries`: `date` (unique, one row per day), `litres` (whole tank)
-- `payments`: `period_start`, `period_end`, `litres`, `amount_eur`, `paid_on`
+- `milk_periods` (what the dairy owes): one row per finished period with milk entries. `period_start` (unique), `period_end`, `litres`, `price_per_litre_eur` (the price AT THAT TIME) and `amount_due_eur` (= litres x price, rounded to cents). The row is saved the first time the period is seen after it ended (when the Milk screen or Home loads, and just before a new price is saved in Settings), so changing the price later never changes old periods.
+- `payments_received` (money that actually arrived): `period_start` (links to `milk_periods`), `paid_on`, `amount_eur` (> 0). A period can have several rows (part payments). Rows can be edited and removed.
 
 ## Derived values (do not store)
 
+- Period account, from `milk_periods` + `payments_received`: paid = sum of the received payments; remaining = due - paid (never below 0); surplus = paid - due when positive. State: **unpaid** (paid is 0), **partial** (0 < paid < due), **paid in full** (paid >= due; an overpayment counts as settled and the surplus is shown as a note). Compared in whole cents so rounding never decides the state.
 - Pregnant: a breeding event with `confirmed_pregnant` and no calving after it.
 - Days to calving: `expected_calving_date` minus today.
 - In withdrawal: any treatment with `withdrawal_ends_on` greater than or equal to today.
@@ -40,6 +42,8 @@ Create 46 cows with ear tags 1001 to 1046, about 35 milking, 7 dry, 4 young, 21 
 
 Milk entries for 1 to 8 Nov: 372, 380, 368, 391, 385, 379, 374, 383 litres (total 3,032 L, about EUR 1,273 at 0.42). Today (9 Nov) is not logged.
 
-Past payments: 16-31 Oct, 6,021 L, EUR 2,528.82, paid 2 Nov; 1-15 Oct, 5,610 L, EUR 2,356.20, paid 17 Oct.
+Past periods (each at EUR 0.42, due in full and received in one payment): 16-31 Oct, 6,021 L, EUR 2,528.82, paid 2 Nov; 1-15 Oct, 5,610 L, EUR 2,356.20, paid 17 Oct.
+
+Migration 4 replaced the old `payments` table (one row per period, "paid" just because a row existed): each old row became one `milk_periods` row (due = the old amount, price = amount / litres) plus one `payments_received` row (the old amount and `paid_on`).
 
 The seed script must be easy to delete once the family enters real data ("Reset sample data" and "Start empty" are in the Developer section of the Settings tab, shown in development builds only).

@@ -74,7 +74,22 @@ Tapping a row opens the cow detail (replaces the list; back button returns to th
   - Allow typing an exact value too (tap the number), the stepper alone is slow for big corrections.
 - **Litres per day chart**: title and "average {n} L a day". 15 columns for the 15 days of the period (see design system for bar styles). Provide an accessible text description (e.g. "Litres collected each day from 1 to 15 November. 8 days logged, average 379 litres.").
 - **Day by day** (under the chart, collapsed): a card whose header shows the title and the period totals ("3,032 L · €1,273"); tap it to open one row per day of the period with the date, the litres logged and what they are worth at the price. Days with no entry show a dash (not 0) and are not counted. A total row closes the list (total litres and total litres x price). The same component is used on the period detail screen for a past period.
-- **Payments**: list of past periods. Each row: "16-31 Oct · 6,021 L", "Paid 2 Nov", amount on the right in green ("€2,528.82"). Past periods are computed from milk entries and price, with the actual paid amount editable.
+- **Payments**: list of finished periods, newest first. Each row: "16-31 Oct · 6,021 L", a state line and an amount on the right (see `data-model.md` for the states):
+  - Not paid: "Not paid yet", the amount still owed on the right in warning colour.
+  - Partly paid: "Paid €500.00 of €1,441.44", the remaining amount on the right in warning colour.
+  - Paid in full: "Paid 2 Nov" (date of the last payment; "· €10.00 extra" after an overpayment), the amount received on the right in green.
+  Tap a row to open the period.
+
+### 3b. Period detail (Milk tab, second screen)
+
+Opened from a Payments row (route `/milk/{period start}`). Back button "Payments" returns to the Milk screen. Tapping the Milk tab always shows the main Milk screen, never a leftover period (same rule as Cows).
+
+- Title: the range ("1-15 Nov") and a badge: "Not paid", "Partly paid" or "Paid in full".
+- Three info tiles: Litres, Price per litre (the price saved with this period, not today's), Amount due.
+- Summary line: "Due €1,441.44 · received €500.00 · remaining €941.44" (settled: "Due … · received … · settled"; an overpayment adds "The dairy paid €10.00 more than the amount due.").
+- **Payments received**: list with the date and amount of each payment (green). Tap one to edit it or remove it (removing asks to confirm). Empty state "Nothing received yet."
+- **Add payment** button: opens a sheet with the amount (prefilled with what is still owed, using the language's decimal separator; a comma is accepted) and the date (not before the end of the period, not in the future).
+- **Day by day**: the collapsible list from the Milk screen for this period, priced with the period's own price.
 
 ## 4. Settings
 
