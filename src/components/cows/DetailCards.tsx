@@ -18,7 +18,7 @@ export function BreedingCard({ cow, today }: { cow: CowView; today: string }) {
           <Text style={styles.heroLabel}>{d.breedingTitle}</Text>
           <Text style={styles.heroTitle}>{p.method === 'ai' ? d.pregnantAi : d.pregnantBull}</Text>
           <Text style={styles.heroSub}>
-            {d.servedAndDue(formatDay(p.servedOn, today), formatDay(p.dueOn, today))}
+            {d.servedAndDue(formatDay(p.servedOn, today), formatDay(p.dueOn, today), p.method)}
           </Text>
         </View>
         <View style={styles.countdown}>

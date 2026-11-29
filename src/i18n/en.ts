@@ -105,7 +105,7 @@ export const en = {
     historyEmpty: 'Nothing recorded yet.',
     pregnantAi: 'Pregnant · insemination (AI)',
     pregnantBull: 'Pregnant · bull',
-    servedAndDue: (served: string, due: string) => `Served ${served} · due ${due}`,
+    servedAndDue: (served: string, due: string, _method: 'ai' | 'bull') => `Served ${served} · due ${due}`,
     daysToCalving: (n: number): string => (n === 1 ? 'day to calving' : 'days to calving'),
     tooYoung: 'Too young to breed',
     tooYoungSub: 'First service at about 15 months',
