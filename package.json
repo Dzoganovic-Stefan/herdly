@@ -38,8 +38,9 @@
     "check:settings": "tsx scripts/check-settings.ts",
     "check:i18n": "tsx scripts/check-i18n.ts",
     "check:calving": "tsx scripts/check-calving.ts",
+    "check:empty-db": "tsx scripts/check-empty-db.ts",
     "check:herd-changes": "tsx scripts/check-herd-changes.ts",
-    "check:all": "npm run typecheck && npm run check:db && npm run check:cows && npm run check:calving && npm run check:herd-changes && npm run check:milk && npm run check:settings && npm run check:i18n"
+    "check:all": "npm run typecheck && npm run check:db && npm run check:cows && npm run check:calving && npm run check:herd-changes && npm run check:empty-db && npm run check:milk && npm run check:settings && npm run check:i18n"
   },
   "private": true
 }

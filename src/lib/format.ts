@@ -33,9 +33,12 @@ export function formatPeriod(period: { start: string; end: string }): string {
 
 // Numbers with the language's separators: 3032 -> "3,032" (English) or "3.032" (Montenegrin).
 // Written by hand because Intl is not reliable on every phone.
+// Never prints "NaN", "Infinity" or "-0": a number that is not finite counts as 0,
+// and a tiny negative that rounds to zero is written as plain 0.
 export function formatNumber(value: number, decimals = 0): string {
   const { thousandsSeparator, decimalSeparator } = t.numbers;
-  const [whole, fraction] = value.toFixed(decimals).split('.');
+  const text = (Number.isFinite(value) ? value : 0).toFixed(decimals).replace(/^-(0(\.0+)?)$/, '$1');
+  const [whole, fraction] = text.split('.');
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, thousandsSeparator);
   return fraction ? `${grouped}${decimalSeparator}${fraction}` : grouped;
 }
@@ -49,6 +52,7 @@ export function formatEuro(value: number, decimals = 2): string {
 // separator, no thousands separator ("0,42" or "2528,82" in Montenegrin).
 // Pass `decimals` for a fixed count (money); leave it out to keep the number as is.
 export function formatInputNumber(value: number, decimals?: number): string {
-  const text = decimals === undefined ? String(value) : value.toFixed(decimals);
+  const safe = Number.isFinite(value) ? value : 0;
+  const text = decimals === undefined ? String(safe) : safe.toFixed(decimals);
   return text.replace('.', t.numbers.decimalSeparator);
 }

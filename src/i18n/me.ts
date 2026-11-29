@@ -59,11 +59,14 @@ export const me: Strings = {
     title: 'Krave',
     summary: (cows, milking, breeds) =>
       `${cows} ${plural(cows, 'krava', 'krave', 'krava')} · muzne: ${milking} · ${breeds} ${plural(breeds, 'rasa', 'rase', 'rasa')}`,
+    summaryEmpty: 'Još nema krava',
     add: 'Dodaj kravu',
     searchPlaceholder: 'Pretraga po ušnoj markici, npr. 1042',
     searchLabel: 'Pretraga po ušnoj markici',
+    emptyGroup: 'Nema krava u ovoj grupi.',
     emptyFiltered: 'Nema krave s tom markicom u ovoj grupi.',
-    emptyHerd: 'Još nema krava. Dodirnite + da dodate prvu.',
+    emptyHerdTitle: 'Još nema krava',
+    emptyHerd: 'Dodajte prvu kravu. Teljenja, liječenja i bukanja čuvaju se na ovom telefonu, i bez interneta.',
     emptyLeft: 'Nijedna životinja nije napustila stado.',
     notFound: 'Ova krava nije pronađena.',
     filters: { all: 'Sve', milking: 'Muzne', dry: 'Zasušene', pregnant: 'Steone', young: 'Podmladak', left: 'Napustile' },
@@ -233,6 +236,9 @@ export const me: Strings = {
       label: (range) => `Ovaj period · ${range}`,
       soFar: (money) => `do sada · oko ${money}`,
       daysToPayday: (n) => `${plural(n, 'dan', 'dana', 'dana')} do isplate`,
+      emptyTitle: 'Još nema upisanog mlijeka',
+      emptySub: 'Dolje upišite današnji tank',
+      accessibleEmpty: (n) => `Još nema upisanog mlijeka u ovom periodu, ${days(n)} do isplate`,
       expectedBy: (date) => `Očekivano do ${date}`,
       expected: (litresText, money) => `oko ${litresText} L · ${money}`,
       accessible: (litresText, litresCount, n) =>
@@ -253,6 +259,7 @@ export const me: Strings = {
     },
     chart: {
       title: 'Litara po danu',
+      empty: 'Stubići se pojavljuju kako svakog dana upisujete tank.',
       average: (n) => `prosjek ${n} L dnevno`,
       description: (from, to, month, logged, average) =>
         logged === 0
@@ -261,6 +268,7 @@ export const me: Strings = {
     },
     breakdown: {
       title: 'Po danima',
+      empty: 'Još ništa nije upisano',
       total: 'Ukupno',
       headerLabel: (litresText, litresCount, money) =>
         `Po danima, ukupno ${litresText} ${litres(litresCount)}, ${money}. Dodirnite da prikažete ili sakrijete dane.`,
@@ -270,7 +278,7 @@ export const me: Strings = {
     },
     payments: {
       title: 'Isplate',
-      empty: 'Završeni periodi će se pojaviti ovdje.',
+      empty: 'Još nema završenih perioda. Kad period završi, ovdje se vidi šta vam mljekara duguje.',
       stateUnpaid: 'Još nije isplaćeno',
       statePartial: (paid, due) => `Isplaćeno ${paid} od ${due}`,
       statePaid: (date) => `Isplaćeno ${date}`,
@@ -323,8 +331,16 @@ export const me: Strings = {
       soFar: (money) => `do sada u ovom periodu · oko ${money}`,
       delivered: (delivered, total) => `${delivered} od ${total} dana isporučeno`,
       tapToLog: ' · dodirnite da upišete današnji tank',
+      emptyTitle: 'Još nema upisanog mlijeka',
+      emptySub: 'Dodirnite da upišete današnji tank',
+      accessibleEmpty: (daysToPayday) =>
+        `Još nema upisanog mlijeka u ovom periodu, ${days(daysToPayday)} do isplate. Dodirnite da upišete današnji tank.`,
       accessible: (litresText, litresCount, n, footer) =>
         `${litresText} ${litres(litresCount)} do sada u ovom periodu, ${days(n)} do isplate. ${footer}`,
+    },
+    empty: {
+      title: 'Još nema krava',
+      body: 'Dodajte prvu kravu u kartici Krave. Stado i ono što traži pažnju pojaviće se ovdje.',
     },
     herd: { cows: 'Krave', milking: 'Muzne', dry: 'Zasušene', pregnant: 'Steone' },
     attention: {

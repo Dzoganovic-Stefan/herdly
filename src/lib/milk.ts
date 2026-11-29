@@ -19,7 +19,8 @@ export function daysOfPeriod(period: Period): string[] {
   return days;
 }
 
-export const roundCents = (value: number) => Math.round(value * 100) / 100;
+// `|| 0` turns NaN and -0 into a plain 0, so no screen can show them.
+export const roundCents = (value: number) => Math.round(value * 100) / 100 || 0;
 
 export type PeriodSummary = {
   period: Period;
@@ -39,6 +40,8 @@ export type PeriodSummary = {
 export function summarizePeriod(
   entries: MilkEntry[], period: Period, today: string, pricePerLitre: number,
 ): PeriodSummary {
+  // A broken price (NaN, negative) must not poison every total.
+  const price = Number.isFinite(pricePerLitre) && pricePerLitre > 0 ? pricePerLitre : 0;
   const days = daysOfPeriod(period);
   const litresByDate = new Map<string, number>();
   for (const e of entries) {
@@ -61,11 +64,11 @@ export function summarizePeriod(
     loggedDays,
     totalLitres,
     averageLitres,
-    totalEur: totalLitres * pricePerLitre,
+    totalEur: totalLitres * price,
     daysToPayday: daysBetween(today, period.end),
     todayLogged: litresByDate.has(today),
     expectedLitres,
-    expectedEur: expectedLitres * pricePerLitre,
+    expectedEur: expectedLitres * price,
   };
 }
 
@@ -105,7 +108,8 @@ export type PeriodAccount = {
   state: PeriodState;
 };
 
-const toCents = (eur: number) => Math.round(eur * 100);
+// `|| 0`: NaN or -0 count as 0 cents.
+const toCents = (eur: number) => Math.round(eur * 100) || 0;
 
 // Works in whole cents so 0.1 + 0.2 style rounding never decides the state.
 export function accountOf(dueEur: number, received: ReceivedPayment[]): PeriodAccount {
@@ -114,8 +118,8 @@ export function accountOf(dueEur: number, received: ReceivedPayment[]): PeriodAc
   return {
     dueEur: due / 100,
     paidEur: paid / 100,
-    remainingEur: Math.max(0, due - paid) / 100,
-    surplusEur: Math.max(0, paid - due) / 100,
+    remainingEur: Math.max(0, due - paid) / 100 || 0,
+    surplusEur: Math.max(0, paid - due) / 100 || 0,
     state: paid <= 0 ? 'unpaid' : paid >= due ? 'paid' : 'partial',
   };
 }
@@ -129,6 +133,7 @@ export type PastPeriod = PeriodRecord & { account: PeriodAccount };
 export function pastPeriods(
   entries: MilkEntry[], records: PeriodRecord[], current: Period, pricePerLitre: number, limit = 8,
 ): PastPeriod[] {
+  const price = Number.isFinite(pricePerLitre) && pricePerLitre > 0 ? pricePerLitre : 0;
   const dates = [...entries.map((e) => e.date), ...records.map((r) => r.period.start)];
   if (dates.length === 0) return [];
   const earliest = dates.sort()[0];
@@ -144,8 +149,8 @@ export function pastPeriods(
     // Skip empty periods nobody was paid for.
     if (litres > 0 || saved) {
       const record: PeriodRecord = saved ?? {
-        period, litres, pricePerLitreEur: pricePerLitre,
-        amountDueEur: roundCents(litres * pricePerLitre), received: [],
+        period, litres, pricePerLitreEur: price,
+        amountDueEur: roundCents(litres * price), received: [],
       };
       result.push({ ...record, account: accountOf(record.amountDueEur, record.received) });
     }

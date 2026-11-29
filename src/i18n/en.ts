@@ -50,11 +50,14 @@ export const en = {
     title: 'Cows',
     summary: (cows: number, milking: number, breeds: number) =>
       `${cows} ${cows === 1 ? 'cow' : 'cows'} · ${milking} milking · ${breeds} ${breeds === 1 ? 'breed' : 'breeds'}`,
+    summaryEmpty: 'No cows yet',
     add: 'Add a cow',
     searchPlaceholder: 'Search by ear tag, e.g. 1042',
     searchLabel: 'Search by ear tag',
+    emptyGroup: 'No cows in this group.',
     emptyFiltered: 'No cow with that tag in this group.',
-    emptyHerd: 'No cows yet. Tap + to add the first one.',
+    emptyHerdTitle: 'No cows yet',
+    emptyHerd: 'Add your first cow. Calvings, treatments and heats are kept on this phone, even without internet.',
     emptyLeft: 'No animal has left the herd.',
     notFound: 'This cow was not found.',
     filters: { all: 'All', milking: 'Milking', dry: 'Dry', pregnant: 'Pregnant', young: 'Young', left: 'Left' },
@@ -224,6 +227,9 @@ export const en = {
       label: (range: string) => `This period · ${range}`,
       soFar: (money: string) => `so far · about ${money}`,
       daysToPayday: (n: number): string => (n === 1 ? 'day to payday' : 'days to payday'),
+      emptyTitle: 'No milk logged yet',
+      emptySub: "Log today's tank below",
+      accessibleEmpty: (days: number) => `No milk logged yet this period, ${days} days to payday`,
       expectedBy: (date: string) => `Expected by ${date}`,
       expected: (litres: string, money: string) => `about ${litres} L · ${money}`,
       accessible: (litres: string, _litresCount: number, days: number) =>
@@ -244,6 +250,7 @@ export const en = {
     },
     chart: {
       title: 'Litres per day',
+      empty: 'The bars appear here as you log the tank each day.',
       average: (n: number) => `average ${n} L a day`,
       description: (from: number, to: number, month: string, logged: number, average: number) =>
         logged === 0
@@ -252,6 +259,7 @@ export const en = {
     },
     breakdown: {
       title: 'Day by day',
+      empty: 'Nothing logged yet',
       total: 'Total',
       headerLabel: (litres: string, _litresCount: number, money: string) =>
         `Day by day, total ${litres} litres, ${money}. Tap to show or hide the days.`,
@@ -261,7 +269,7 @@ export const en = {
     },
     payments: {
       title: 'Payments',
-      empty: 'Finished periods will show up here.',
+      empty: 'No finished periods yet. When a period ends, what the dairy owes you shows up here.',
       stateUnpaid: 'Not paid yet',
       statePartial: (paid: string, due: string) => `Paid ${paid} of ${due}`,
       statePaid: (date: string) => `Paid ${date}`,
@@ -316,8 +324,16 @@ export const en = {
       soFar: (money: string) => `so far this period · about ${money}`,
       delivered: (days: number, total: number) => `${days} of ${total} days delivered`,
       tapToLog: " · tap to log today's tank",
+      emptyTitle: 'No milk logged yet',
+      emptySub: "Tap to log today's tank",
+      accessibleEmpty: (daysToPayday: number) =>
+        `No milk logged yet this period, ${daysToPayday} days to payday. Tap to log today's tank.`,
       accessible: (litres: string, _litresCount: number, daysToPayday: number, footer: string) =>
         `${litres} litres so far this period, ${daysToPayday} days to payday. ${footer}`,
+    },
+    empty: {
+      title: 'No cows yet',
+      body: 'Add your first cow in the Cows tab. The herd and what needs attention will show up here.',
     },
     herd: { cows: 'Cows', milking: 'Milking', dry: 'Dry', pregnant: 'Pregnant' },
     attention: {

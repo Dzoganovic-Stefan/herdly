@@ -31,7 +31,7 @@ Top to bottom:
 - Search field, numeric keyboard, placeholder "Search by ear tag, e.g. 1042". Only digits are accepted.
 - Filter chips with counts: All, Milking, Dry, Pregnant, Young, Left. One selected at a time (default All). Pregnant counts cows regardless of milking/dry status. All, the other counts, the herd tiles on Home and the attention list leave out animals that have left. **Left** is the archive: sold, died or other, with the date. Its rows show "Left the herd · Sold 8 Nov" and a badge with the reason, and open like any cow.
 - Scrollable list card. Each row: ear tag chip (`#1042`), then "Breed · age" (e.g. "Simmental · 4 years" or "5 months" for young), then a colored note line, then a status badge (Milking green, Dry neutral, Young amber) and a chevron.
-- Empty state text: "No cow with that tag in this group."
+- Empty states (see also "Empty states" at the end): empty herd = a card "No cows yet" with a short text and an "Add a cow" button, and the summary line reads "No cows yet"; a search with no match = "No cow with that tag in this group."; a group with no cows = "No cows in this group."; the Left list with nobody = "No animal has left the herd."
 
 Note line rules (first match wins) and tag chip colors:
 
@@ -111,6 +111,20 @@ Fourth tab, after Milk (gear icon). Title "Settings", subtitle "Used on the Home
 - **Save settings** button (primary pill). Invalid fields show a red message under the field and nothing is saved. After a successful save a green "Saved" line appears. The form is reloaded from the database each time the tab opens, so unsaved edits are dropped.
 - **Developer** section at the bottom: "Reset sample data" and "Start empty". Each asks for confirmation first. Shown only in development builds (`__DEV__`); the release build for the family does not contain it.
 - A fresh install already has a settings row with defaults (farm "Moja farma", dairy "Moja mljekara", EUR 0.42, 15 days, language Montenegrin), created by migrations 2 and 3.
+
+## Empty states (a release build starts with an empty database)
+
+The seed only runs in development builds, so the family's first start has no cows, no milk and no payments. Every screen must read sensibly then, and never show `NaN`, `Infinity` or `-0` (`scripts/check-empty-db.ts` checks this, in both languages, on a fresh and on a wiped database).
+
+- **Home, no cows**: the herd tiles and the "Needs attention" list are replaced by one card, "No cows yet" / "Add your first cow in the Cows tab...", with an "Add a cow" button that opens the Cows tab. (Four zeros and "Nothing needs attention today" would say nothing.) With cows, "Nothing needs attention today." stays.
+- **Home milk card, nothing logged this period**: the big litres number and the euro line are replaced by "No milk logged yet" / "Tap to log today's tank". The days-to-payday number, the day strip and the red "Today not logged" chip stay. The "0 of 15 days delivered" footer is left out.
+- **Milk, period hero, nothing logged**: "No milk logged yet" / "Log today's tank below" instead of the big number; the "Expected by ..." forecast row is hidden (it would be 0 L).
+- **Milk, tank card**: starts at 0 L with "worth €0.00". Saving 0 is allowed (a day the dairy did not collect).
+- **Milk, chart**: no "average 0 L a day"; a line says the bars appear as the tank is logged. The dashed empty columns stay.
+- **Milk, day by day**: the header says "Nothing logged yet" and does not open (no row of dashes and zeros).
+- **Milk, payments**: "No finished periods yet. When a period ends, what the dairy owes you shows up here."
+- **Numbers**: a number that is not finite is shown as 0 and a tiny negative that rounds to zero is shown as plain 0. A price that is not above 0 counts as 0, so totals stay 0 instead of NaN. Averages divide only when at least one day is logged. Remaining and surplus amounts are never negative and never `-0`.
+- **Cow detail, period detail**: an unknown ear tag or period shows "This cow was not found." / "This period was not found." with the back button. Sheets that need a cow or a period (calving, calf, payment) cannot open without one.
 
 ## Navigation
 

@@ -6,6 +6,8 @@ import { HerdTiles } from '../../components/home/HerdTiles';
 import { HomeMilkCard } from '../../components/home/HomeMilkCard';
 import { Icon } from '../../components/Icon';
 import { useTabBarSpace } from '../../hooks/useTabBarSpace';
+import { EmptyState } from '../../components/EmptyState';
+import { useHomeLinks } from '../../hooks/useHomeLinks';
 import { useCows } from '../../hooks/useCows';
 import { useMilk } from '../../hooks/useMilk';
 import { t, useLanguage } from '../../i18n';
@@ -22,6 +24,7 @@ export default function HomeScreen() {
   useLanguage(); // redraw this screen (and everything in it) when the language changes
   const tabBarSpace = useTabBarSpace(); // the floating tab bar covers the bottom
   const { view } = useMilk();
+  const { openList } = useHomeLinks();
 
   const counts = useMemo(() => (cows ? herdCounts(cows) : null), [cows]);
   const attention = useMemo(() => (cows ? attentionItems(cows) : []), [cows]);
@@ -47,8 +50,20 @@ export default function HomeScreen() {
         ) : (
           <>
             <HomeMilkCard summary={view.summary} today={today} />
-            <HerdTiles counts={counts} />
-            <AttentionList items={attention} today={today} />
+            {counts.all === 0 ? (
+              // No cows yet: tiles of zeros and "Nothing needs attention" would say nothing.
+              <EmptyState
+                title={t.home.empty.title}
+                body={t.home.empty.body}
+                actionLabel={t.cows.add}
+                onAction={() => openList('all')}
+              />
+            ) : (
+              <>
+                <HerdTiles counts={counts} />
+                <AttentionList items={attention} today={today} />
+              </>
+            )}
           </>
         )}
       </ScrollView>

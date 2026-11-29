@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChoiceChip } from '../../../components/ChoiceChip';
 import { AddCowSheet } from '../../../components/cows/AddCowSheet';
 import { CowRow } from '../../../components/cows/CowRow';
+import { EmptyState } from '../../../components/EmptyState';
 import { Icon } from '../../../components/Icon';
 import { useTabBarSpace } from '../../../hooks/useTabBarSpace';
 import { useCows } from '../../../hooks/useCows';
@@ -18,7 +19,7 @@ export default function CowsScreen() {
   const router = useRouter();
   const language = useLanguage(); // redraw this screen (and everything in it) when the language changes
   const tabBarSpace = useTabBarSpace(); // the floating tab bar covers the bottom
-  const { cows, left, herd, today, reload } = useCows();
+  const { cows, herd, today, reload } = useCows();
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
   const [adding, setAdding] = useState(false);
@@ -54,7 +55,7 @@ export default function CowsScreen() {
           <Text style={styles.title} accessibilityRole="header">{t.cows.title}</Text>
           {counts && (
             <Text style={styles.summary}>
-              {t.cows.summary(counts.all, counts.milking, counts.breeds)}
+              {counts.all === 0 ? t.cows.summaryEmpty : t.cows.summary(counts.all, counts.milking, counts.breeds)}
             </Text>
           )}
         </View>
@@ -115,13 +116,23 @@ export default function CowsScreen() {
             />
           )}
           ListEmptyComponent={
-            cows ? (
-              <Text style={styles.empty}>
-                {filter === 'left' && left.length === 0 ? t.cows.emptyLeft
-                  : cows.length === 0 && filter !== 'left' ? t.cows.emptyHerd : t.cows.emptyFiltered}
-              </Text>
-            ) : (
+            !cows ? (
               <Text style={styles.empty}>{t.common.loading}</Text>
+            ) : search === '' && filter === 'all' && counts?.all === 0 ? (
+              // The herd itself is empty (first start): say what to do, not "no match".
+              <View style={styles.emptyWrap}>
+                <EmptyState
+                  title={t.cows.emptyHerdTitle}
+                  body={t.cows.emptyHerd}
+                  actionLabel={t.cows.add}
+                  onAction={() => setAdding(true)}
+                />
+              </View>
+            ) : (
+              <Text style={styles.empty}>
+                {filter === 'left' && search === '' ? t.cows.emptyLeft
+                  : search === '' ? t.cows.emptyGroup : t.cows.emptyFiltered}
+              </Text>
             )
           }
         />
@@ -165,6 +176,7 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, height: '100%', fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.ink },
   chipScroll: { flexGrow: 0, marginTop: 12 },
   chips: { gap: 8, paddingRight: 4 },
+  emptyWrap: { padding: 12 },
   listCard: {
     flex: 1,
     marginTop: 12,

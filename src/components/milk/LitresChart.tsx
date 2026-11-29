@@ -12,6 +12,7 @@ const EMPTY_HEIGHT = 26; // height of the dashed "no data" outline
 // today's bar is the accent color, days without data are dashed outlines.
 export function LitresChart({ summary, today }: { summary: PeriodSummary; today: string }) {
   const { days, litresByDate } = summary;
+  const empty = summary.loggedDays === 0;
   const first = fromIso(summary.period.start);
   const last = fromIso(summary.period.end);
 
@@ -25,8 +26,10 @@ export function LitresChart({ summary, today }: { summary: PeriodSummary; today:
     <View style={styles.card}>
       <View style={styles.titleRow}>
         <Text style={styles.title}>{t.milk.chart.title}</Text>
-        <Text style={styles.average}>{t.milk.chart.average(Math.round(summary.averageLitres))}</Text>
+        {!empty && <Text style={styles.average}>{t.milk.chart.average(Math.round(summary.averageLitres))}</Text>}
       </View>
+
+      {empty && <Text style={styles.emptyNote}>{t.milk.chart.empty}</Text>}
 
       {/* The chart is one picture for screen readers; the bars themselves are hidden from them. */}
       <View accessible accessibilityRole="image" accessibilityLabel={description}>
@@ -86,6 +89,7 @@ const styles = StyleSheet.create({
   },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
   title: { fontFamily: fonts.bodyBold, fontSize: fontSizes.cardTitle, color: colors.ink },
+  emptyNote: { fontFamily: fonts.bodyMedium, fontSize: fontSizes.body, color: colors.muted },
   average: { fontFamily: fonts.bodyMedium, fontSize: fontSizes.label, color: colors.muted },
   plot: { height: PLOT_HEIGHT, flexDirection: 'row', alignItems: 'flex-end', gap: 3 },
   column: { flex: 1, justifyContent: 'flex-end' },

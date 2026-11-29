@@ -31,15 +31,20 @@ export function DailyBreakdown({
   // (not the sum of the rounded rows, so it never drifts by a cent).
   const totalLitres = days.reduce((sum, day) => sum + (litresByDate.get(day) ?? 0), 0);
   const totalEur = roundCents(totalLitres * price);
-  const totalText = `${formatNumber(totalLitres)} ${t.milk.tank.litresUnit} · ${formatEuro(totalEur)}`;
+  // Nothing logged: say so instead of "0 L · €0.00", and there is nothing to open.
+  const empty = days.every((day) => !litresByDate.has(day));
+  const totalText = empty
+    ? b.empty
+    : `${formatNumber(totalLitres)} ${t.milk.tank.litresUnit} · ${formatEuro(totalEur)}`;
 
   return (
     <View style={styles.card}>
       <Pressable
         onPress={() => setOpen((v) => !v)}
+        disabled={empty}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={b.headerLabel(formatNumber(totalLitres), totalLitres, formatEuro(totalEur))}
+        accessibilityLabel={empty ? `${b.title}. ${b.empty}` : b.headerLabel(formatNumber(totalLitres), totalLitres, formatEuro(totalEur))}
         style={styles.header}
       >
         <View style={styles.headerText}>
@@ -47,12 +52,14 @@ export function DailyBreakdown({
           <Text style={styles.totals}>{totalText}</Text>
         </View>
         {/* The chevron points right; turn it down while the list is open. */}
-        <View style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}>
-          <Icon name="chevron" color={colors.muted} size={20} />
-        </View>
+        {!empty && (
+          <View style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}>
+            <Icon name="chevron" color={colors.muted} size={20} />
+          </View>
+        )}
       </Pressable>
 
-      {open && (
+      {open && !empty && (
         <View>
           {days.map((day) => {
             const litres = litresByDate.get(day);
