@@ -47,6 +47,7 @@ export type Note =
   | { kind: 'calvingSoon'; days: number } // due in 30 days or less (also overdue)
   | { kind: 'pregnant'; dueOn: string }
   | { kind: 'young'; motherEarTag: number | null }
+  | { kind: 'mother'; motherEarTag: number } // born on the farm, nothing else to say
   | { kind: 'notPregnant' };
 
 export type CowView = CowData & {
@@ -91,6 +92,7 @@ export function deriveCow(cow: CowData, today: string): CowView {
   else if (pregnancy && days !== null && days <= 30) note = { kind: 'calvingSoon', days };
   else if (pregnancy) note = { kind: 'pregnant', dueOn: pregnancy.dueOn };
   else if (cow.status === 'young') note = { kind: 'young', motherEarTag: cow.motherEarTag };
+  else if (cow.motherEarTag) note = { kind: 'mother', motherEarTag: cow.motherEarTag };
   else note = { kind: 'notPregnant' };
 
   // Sort groups: due within 7 days, withdrawal, heat, due within 30 days, everyone else.
@@ -140,6 +142,12 @@ export function herdCounts(cows: CowView[]) {
   };
 }
 
+// The animals whose mother is this cow. An in-memory lookup over the herd
+// that is already loaded, so it needs no query.
+export function offspringOf(cow: CowData, herd: CowData[]): CowData[] {
+  return herd.filter((c) => c.motherEarTag === cow.earTag).sort((a, b) => a.earTag - b.earTag);
+}
+
 // The last events of a cow for the History card, newest first.
 export type HistoryEvent =
   | { kind: 'service'; date: string; method: Method }
@@ -160,7 +168,8 @@ export function historyOf(cow: CowData, limit = 3): HistoryEvent[] {
     events.push({ kind: 'calved', date, number: Math.max(1, cow.calvingCount - i) });
   });
 
-  if (cow.status === 'young') {
+  // Birth is shown for young animals and for any cow born on this farm.
+  if (cow.status === 'young' || cow.motherEarTag) {
     events.push({ kind: 'born', date: cow.birthDate, motherEarTag: cow.motherEarTag });
   }
 

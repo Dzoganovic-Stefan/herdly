@@ -114,4 +114,22 @@ export async function addTreatment(
   );
 }
 
+// A calving ends the pregnancy (deriveCow sees a calving after the last service),
+// counts one more calving and puts the cow back in the milking group. A young
+// animal that calves for the first time becomes milking too.
+export async function addCalving(db: SQLiteDatabase, cowId: number, date: string): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('INSERT INTO calvings (cow_id, date) VALUES (?, ?)', cowId, date);
+    await db.runAsync(
+      "UPDATE cows SET calving_count = calving_count + 1, status = 'milking' WHERE id = ?",
+      cowId,
+    );
+  });
+}
+
+// Dry off (milking -> dry) and back to milking (dry -> milking).
+export async function setCowStatus(db: SQLiteDatabase, cowId: number, status: 'milking' | 'dry'): Promise<void> {
+  await db.runAsync('UPDATE cows SET status = ? WHERE id = ?', status, cowId);
+}
+
 export const PREGNANCY_LENGTH_DAYS = PREGNANCY_DAYS;

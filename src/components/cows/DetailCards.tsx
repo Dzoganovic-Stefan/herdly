@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { t } from '../../i18n';
-import type { CowView } from '../../lib/cows';
+import type { CowData, CowView } from '../../lib/cows';
 import { daysBetween } from '../../lib/dates';
 import { formatDay } from '../../lib/format';
 import { colors, fonts, fontSizes, layout, status } from '../../theme';
@@ -81,6 +81,54 @@ export function HealthCard({ cow, today }: { cow: CowView; today: string }) {
   );
 }
 
+// Family card: the mother and the calves, as tappable ear tags. Shown for a
+// cow born on the farm and for a cow that has calves, whatever her status.
+export function FamilyCard({
+  cow, mother, offspring, onOpen,
+}: {
+  cow: CowView; mother: CowData | undefined; offspring: CowData[]; onOpen: (earTag: number) => void;
+}) {
+  const d = t.cowDetail;
+  return (
+    <View style={[styles.card, styles.column]}>
+      <View style={styles.familyRow}>
+        <Text style={styles.familyLabel}>{d.mother}</Text>
+        {!cow.motherEarTag ? (
+          <Text style={styles.familyNone}>{d.noMother}</Text>
+        ) : mother ? (
+          <TagButton earTag={mother.earTag} onPress={() => onOpen(mother.earTag)} />
+        ) : (
+          // The mother is not in the app (sold or never added): show the number only.
+          <Text style={styles.familyNone}>#{cow.motherEarTag}</Text>
+        )}
+      </View>
+      {offspring.length > 0 && (
+        <View style={styles.familyRow}>
+          <Text style={styles.familyLabel}>{d.offspring}</Text>
+          <View style={styles.familyTags}>
+            {offspring.map((c) => (
+              <TagButton key={c.earTag} earTag={c.earTag} onPress={() => onOpen(c.earTag)} />
+            ))}
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function TagButton({ earTag, onPress }: { earTag: number; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={t.cowDetail.openCow(earTag)}
+      style={styles.tagButton}
+    >
+      <Text style={styles.tagButtonText}>#{earTag}</Text>
+    </Pressable>
+  );
+}
+
 function PlainCard({
   label, title, sub, bg, border, titleColor,
 }: {
@@ -113,6 +161,28 @@ const styles = StyleSheet.create({
   },
   hero: { backgroundColor: colors.hero, borderColor: colors.hero },
   flex: { flex: 1, gap: 3 },
+  column: { flexDirection: 'column', alignItems: 'stretch', gap: 6 },
+  familyRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: layout.minTouch },
+  familyLabel: {
+    width: 84,
+    fontFamily: fonts.bodyHeavy,
+    fontSize: fontSizes.label,
+    letterSpacing: 0.96,
+    textTransform: 'uppercase',
+    color: colors.muted,
+  },
+  familyNone: { fontFamily: fonts.bodyBold, fontSize: fontSizes.body, color: colors.muted },
+  familyTags: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tagButton: {
+    minHeight: layout.minTouch,
+    minWidth: 68,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: layout.tagChipRadius,
+    backgroundColor: colors.chipFill,
+  },
+  tagButtonText: { fontFamily: fonts.bodyHeavy, fontSize: 14, color: colors.heading },
   label: {
     fontFamily: fonts.bodyHeavy,
     fontSize: fontSizes.label,

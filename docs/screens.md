@@ -42,6 +42,7 @@ Note line rules (first match wins) and tag chip colors:
 | pregnant and due in 30 days or less | "Calving in {n} days" | blue |
 | pregnant | "Pregnant · due {date}" | neutral |
 | young (calf/heifer) | "Mother #{tag}" | neutral |
+| otherwise, born on the farm (has a mother ear tag) | "Mother #{tag}" | neutral |
 | otherwise | "Not pregnant" | neutral |
 
 Sort order: due within 7 days first, then withdrawal, then heat, then due within 30 days (soonest first), then everyone else by ear tag.
@@ -52,17 +53,20 @@ Tapping a row opens the cow detail (replaces the list; back button returns to th
 
 - Back pill "All cows".
 - Big "Ear tag" label and `#1042` (Fraunces 40), status badge on the right.
-- Three info tiles: Breed, Age, and either Calvings (adult cows) or Mother (young animals).
+- Info tiles: Breed, Age, and Calvings (not shown for young animals, who have none).
+- **Family card**: shown when the animal has a mother ear tag, is young, or has calves. Row "Mother": her ear tag as a tappable chip (plain number if she is not in the app, "—" if unknown). Row "Calves": the animals whose `mother_ear_tag` is this cow, as tappable chips (looked up in the loaded herd). A cow born on the farm keeps showing her mother for life, whatever her status. Tapping a chip opens that animal.
 - **Breeding card**:
   - Pregnant: dark hero card. Title "Pregnant · insemination (AI)" or "Pregnant · bull"; line "Served {date} · due {date}"; big countdown number with "days to calving" on the right. Due date = service date + 283 days.
   - Young: neutral card, "Too young to breed", "First service at about 15 months".
   - Heat expected: amber card, "Heat expected today", "Last calving {date} · call the vet or use the bull".
   - Otherwise: neutral card, "Not pregnant", "Watch for heat in the next 3 weeks".
 - **Health card**: normal = "Healthy" in green, "No treatments in the last 30 days". Withdrawal = red-tinted card, "Keep her milk out of the tank", "Withdrawal period ends 11 Nov, in 2 days".
-- **History**: last 3 events, each with a date on the left and text on the right (e.g. "Inseminated (AI) by the vet", "Served by the bull", "Calved, calving no. 3", "Born to #1011", "Treated for mastitis by the vet").
-- Two buttons: "Heat or service" (primary) and "Add treatment" (outline). In the mockup they do nothing; build the forms:
+- **History**: last 3 events (the birth event is listed for young animals and any cow with a mother ear tag), each with a date on the left and text on the right (e.g. "Inseminated (AI) by the vet", "Served by the bull", "Calved, calving no. 3", "Born to #1011", "Treated for mastitis by the vet").
+- Buttons: "Heat or service" (primary), "Record calving" (only while pregnant), "Add treatment" (outline), and "Dry off" (milking cow) or "Back to milking" (dry cow). In the mockup they do nothing; build the forms:
   - Heat or service: date, method (AI or bull). Saving a service sets pregnancy with expected calving date +283 days.
   - Add treatment: date, what for, withdrawal end date (optional).
+  - Record calving: date (default today, not before the day after the service). Saving ends the pregnancy (she reads "Not pregnant", leaves the Home attention list), adds 1 to calvings, sets her status to milking (also for a young animal) and adds "Calved, calving no. N" to History. Then the **calf form** opens: ear tag, breed (mother's), birth date (the calving date), mother = the cow that calved, status young, calvings 0. The ear tag is often unknown, so "Not now" skips it and the calf can be added later with "Add a cow".
+  - Dry off / Back to milking change only the status. Real cycle: served -> pregnant -> dry (about two months before calving) -> calved -> milking.
 
 ## 3. Milk
 

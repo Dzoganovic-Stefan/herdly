@@ -9,7 +9,7 @@ All data lives in a local SQLite database on the phone. Dates are stored as ISO 
   - `ear_tag` (integer, unique, shown as `#1042`)
   - `breed` ("Simmental" or "Holstein")
   - `birth_date`
-  - `mother_ear_tag` (nullable, used for young animals)
+  - `mother_ear_tag` (nullable; kept for life for animals born on the farm, not only while young)
   - `status`: `milking`, `dry` or `young`
   - `group_name` (nullable, for "which herd is this cow in", not shown in v4 yet)
   - `calving_count`
@@ -24,7 +24,8 @@ All data lives in a local SQLite database on the phone. Dates are stored as ISO 
 ## Derived values (do not store)
 
 - Period account, from `milk_periods` + `payments_received`: paid = sum of the received payments; remaining = due - paid (never below 0); surplus = paid - due when positive. State: **unpaid** (paid is 0), **partial** (0 < paid < due), **paid in full** (paid >= due; an overpayment counts as settled and the surplus is shown as a note). Compared in whole cents so rounding never decides the state.
-- Pregnant: a breeding event with `confirmed_pregnant` and no calving after it.
+- Pregnant: a breeding event with `confirmed_pregnant` and no calving after it. Recording a calving (`addCalving`) inserts the `calvings` row, adds 1 to `calving_count` and sets `status` to `milking`, all in one transaction.
+- Offspring: the animals whose `mother_ear_tag` equals this cow's ear tag (computed in memory from the loaded herd, not stored).
 - Days to calving: `expected_calving_date` minus today.
 - In withdrawal: any treatment with `withdrawal_ends_on` greater than or equal to today.
 - Heat expected today: a heat event dated today (the mockup shows it as a reminder; a later version can predict it from the 21-day cycle).

@@ -1,32 +1,50 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
+import { useSQLiteContext } from 'expo-sqlite';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
-import { BreedingCard, HealthCard } from '../../../components/cows/DetailCards';
+import { CalfSheet } from '../../../components/cows/CalfSheet';
+import { CalvingSheet } from '../../../components/cows/CalvingSheet';
+import { BreedingCard, FamilyCard, HealthCard } from '../../../components/cows/DetailCards';
 import { ServiceSheet } from '../../../components/cows/ServiceSheet';
 import { TreatmentSheet } from '../../../components/cows/TreatmentSheet';
 import { Icon } from '../../../components/Icon';
+import { setCowStatus } from '../../../db/queries';
 import { useTabBarSpace } from '../../../hooks/useTabBarSpace';
 import { useCows } from '../../../hooks/useCows';
 import { t, useLanguage } from '../../../i18n';
 import { ageText, historyText, statusText, statusTone } from '../../../lib/cowText';
-import { historyOf } from '../../../lib/cows';
+import { historyOf, offspringOf } from '../../../lib/cows';
 import { formatDay } from '../../../lib/format';
 import { colors, fonts, fontSizes, layout } from '../../../theme';
 
 export default function CowDetailScreen() {
   const router = useRouter();
+  const db = useSQLiteContext();
   useLanguage(); // redraw this screen (and everything in it) when the language changes
   const tabBarSpace = useTabBarSpace(); // the floating tab bar covers the bottom
   const { tag } = useLocalSearchParams<{ tag: string }>();
   const { cows, today, reload } = useCows();
   const [serviceOpen, setServiceOpen] = useState(false);
   const [treatmentOpen, setTreatmentOpen] = useState(false);
+  const [calvingOpen, setCalvingOpen] = useState(false);
+  // Set to the calving date right after a calving is saved: opens the calf form.
+  const [calfDate, setCalfDate] = useState<string | null>(null);
 
   const cow = cows?.find((c) => String(c.earTag) === tag);
   const history = cow ? historyOf(cow) : [];
+  // Mother and calves come from the herd already in memory (no extra query).
+  const mother = cow?.motherEarTag ? cows?.find((c) => c.earTag === cow.motherEarTag) : undefined;
+  const offspring = cow && cows ? offspringOf(cow, cows) : [];
+  const openCow = (earTag: number) => router.push(`/cows/${earTag}`);
+
+  async function changeStatus(status: 'milking' | 'dry') {
+    if (!cow) return;
+    await setCowStatus(db, cow.id, status);
+    reload();
+  }
 
   const back = (
     <Pressable
@@ -66,15 +84,13 @@ export default function CowDetailScreen() {
         <View style={styles.tiles}>
           <InfoTile label={t.cowDetail.breed} value={t.breeds[cow.breed]} />
           <InfoTile label={t.cowDetail.age} value={ageText(cow, today)} />
-          {isYoung ? (
-            <InfoTile
-              label={t.cowDetail.mother}
-              value={cow.motherEarTag ? `#${cow.motherEarTag}` : t.cowDetail.noMother}
-            />
-          ) : (
-            <InfoTile label={t.cowDetail.calvings} value={String(cow.calvingCount)} />
-          )}
+          {/* A young animal has no calvings yet; its mother is in the family card below. */}
+          {!isYoung && <InfoTile label={t.cowDetail.calvings} value={String(cow.calvingCount)} />}
         </View>
+
+        {(cow.motherEarTag || isYoung || offspring.length > 0) && (
+          <FamilyCard cow={cow} mother={mother} offspring={offspring} onOpen={openCow} />
+        )}
 
         <BreedingCard cow={cow} today={today} />
         <HealthCard cow={cow} today={today} />
@@ -93,7 +109,16 @@ export default function CowDetailScreen() {
         <View style={styles.buttons}>
           {/* A young animal cannot be served, so the button is switched off. */}
           <Button label={t.cowDetail.heatOrService} onPress={() => setServiceOpen(true)} disabled={isYoung} />
+          {cow.pregnancy && (
+            <Button label={t.cowDetail.recordCalving} onPress={() => setCalvingOpen(true)} />
+          )}
           <Button label={t.cowDetail.addTreatment} variant="outline" onPress={() => setTreatmentOpen(true)} />
+          {cow.status === 'milking' && (
+            <Button label={t.cowDetail.dryOff} variant="outline" onPress={() => changeStatus('dry')} />
+          )}
+          {cow.status === 'dry' && (
+            <Button label={t.cowDetail.backToMilking} variant="outline" onPress={() => changeStatus('milking')} />
+          )}
         </View>
       </ScrollView>
 
@@ -103,6 +128,22 @@ export default function CowDetailScreen() {
         today={today}
         onClose={() => setServiceOpen(false)}
         onSaved={() => { setServiceOpen(false); reload(); }}
+      />
+      <CalvingSheet
+        visible={calvingOpen}
+        cow={cow}
+        today={today}
+        onClose={() => setCalvingOpen(false)}
+        onSaved={(date) => { setCalvingOpen(false); setCalfDate(date); reload(); }}
+      />
+      <CalfSheet
+        visible={calfDate !== null}
+        motherEarTag={cow.earTag}
+        motherBreed={cow.breed}
+        birthDate={calfDate ?? today}
+        today={today}
+        onClose={() => setCalfDate(null)}
+        onSaved={() => { setCalfDate(null); reload(); }}
       />
       <TreatmentSheet
         visible={treatmentOpen}

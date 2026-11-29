@@ -21,6 +21,8 @@ export function noteText(note: Note, today: string): string {
       return note.days < 0 ? n.calvingOverdue(-note.days) : n.calvingIn(note.days);
     case 'pregnant':
       return n.pregnantDue(formatDay(note.dueOn, today));
+    case 'mother':
+      return n.mother(note.motherEarTag);
     case 'young':
       return note.motherEarTag ? n.mother(note.motherEarTag) : n.motherUnknown;
     case 'notPregnant':
