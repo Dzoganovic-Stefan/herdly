@@ -158,7 +158,8 @@ export function herdCounts(allCows: CowView[]) {
 // The animals whose mother is this cow. An in-memory lookup over the herd
 // that is already loaded, so it needs no query.
 export function offspringOf(cow: CowData, herd: CowData[]): CowData[] {
-  return herd.filter((c) => c.motherEarTag === cow.earTag).sort((a, b) => a.earTag - b.earTag);
+  // (a cow whose data names herself as mother is not her own calf)
+  return herd.filter((c) => c.motherEarTag === cow.earTag && c.id !== cow.id).sort((a, b) => a.earTag - b.earTag);
 }
 
 // The last events of a cow for the History card, newest first.
