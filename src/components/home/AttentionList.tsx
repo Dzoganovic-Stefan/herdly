@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { t } from '../../i18n/en';
+import { t } from '../../i18n';
 import type { Tone } from '../../lib/cowText';
 import type { AttentionItem } from '../../lib/attention';
 import { formatDay } from '../../lib/format';
@@ -8,10 +8,10 @@ import { colors, fonts, fontSizes, layout, status } from '../../theme';
 import { Icon } from '../Icon';
 import { TagChip } from '../TagChip';
 
-const a = t.home.attention;
 
 // Title, subtitle and chip color of one row.
 function describe(item: AttentionItem, today: string): { title: string; sub: string; tone: Tone } {
+  const a = t.home.attention; // read inside the function so it follows the language
   const { cow } = item;
 
   if (item.kind === 'withdrawal') {
@@ -39,6 +39,7 @@ function describe(item: AttentionItem, today: string): { title: string; sub: str
 }
 
 export function AttentionList({ items, today }: { items: AttentionItem[]; today: string }) {
+  const a = t.home.attention;
   const router = useRouter();
 
   return (

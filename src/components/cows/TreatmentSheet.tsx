@@ -2,7 +2,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { addTreatment } from '../../db/queries';
-import { t } from '../../i18n/en';
+import { t } from '../../i18n';
 import type { CowView } from '../../lib/cows';
 import { addDays } from '../../lib/dates';
 import { colors } from '../../theme';

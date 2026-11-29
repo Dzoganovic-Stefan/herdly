@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { addHeat, addService, PREGNANCY_LENGTH_DAYS } from '../../db/queries';
 import type { Method } from '../../db/types';
-import { t } from '../../i18n/en';
+import { t } from '../../i18n';
 import type { CowView } from '../../lib/cows';
 import { addDays } from '../../lib/dates';
 import { formatDay } from '../../lib/format';

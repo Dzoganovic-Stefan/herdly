@@ -1,6 +1,8 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { setLanguage } from '../i18n';
 import { migrate } from './migrate';
 import { seedSampleData } from './seed';
+import { loadLanguage } from './settingsQueries';
 
 export const DATABASE_NAME = 'herdly.db';
 
@@ -15,4 +17,7 @@ export async function initDatabase(db: SQLiteDatabase): Promise<void> {
   if (__DEV__ && isNewDatabase) {
     await seedSampleData(db);
   }
+
+  // Use the saved language from the very first screen.
+  setLanguage(await loadLanguage(db));
 }

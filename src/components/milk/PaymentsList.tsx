@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { t } from '../../i18n/en';
+import { t } from '../../i18n';
 import { formatDay, formatEuro, formatNumber, formatPeriod } from '../../lib/format';
 import type { PastPeriod } from '../../lib/milk';
 import { colors, fonts, fontSizes, layout, status } from '../../theme';
@@ -22,7 +22,7 @@ export function PaymentsList({
             key={p.period.start}
             onPress={() => onPress(p)}
             accessibilityRole="button"
-            accessibilityLabel={t.milk.payments.rowLabel(range, litres, state, amount)}
+            accessibilityLabel={t.milk.payments.rowLabel(range, litres, p.litres, state, amount)}
             style={({ pressed }) => [styles.row, i < periods.length - 1 && styles.divider, pressed && styles.pressed]}
           >
             <View style={styles.flex}>

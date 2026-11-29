@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { t } from '../../i18n/en';
+import { t } from '../../i18n';
 import { fromIso } from '../../lib/dates';
 import type { PeriodSummary } from '../../lib/milk';
 import { colors, fonts, fontSizes, layout } from '../../theme';

@@ -8,7 +8,7 @@ import { Icon } from '../../components/Icon';
 import { useTabBarSpace } from '../../hooks/useTabBarSpace';
 import { useCows } from '../../hooks/useCows';
 import { useMilk } from '../../hooks/useMilk';
-import { t } from '../../i18n/en';
+import { t, useLanguage } from '../../i18n';
 import { attentionItems } from '../../lib/attention';
 import { herdCounts } from '../../lib/cows';
 import { formatHomeDate } from '../../lib/format';
@@ -19,6 +19,7 @@ import { colors, fonts, fontSizes, layout, status } from '../../theme';
 // The static weather card from the mockup is left out until real weather exists.
 export default function HomeScreen() {
   const { cows, today } = useCows();
+  useLanguage(); // redraw this screen (and everything in it) when the language changes
   const tabBarSpace = useTabBarSpace(); // the floating tab bar covers the bottom
   const { view } = useMilk();
 

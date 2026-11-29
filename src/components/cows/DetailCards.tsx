@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { t } from '../../i18n/en';
+import { t } from '../../i18n';
 import type { CowView } from '../../lib/cows';
 import { daysBetween } from '../../lib/dates';
 import { formatDay } from '../../lib/format';
@@ -23,7 +23,7 @@ export function BreedingCard({ cow, today }: { cow: CowView; today: string }) {
         </View>
         <View style={styles.countdown}>
           <Text style={styles.countdownNumber}>{p.daysToCalving}</Text>
-          <Text style={styles.heroSub}>{d.daysToCalving}</Text>
+          <Text style={styles.heroSub}>{d.daysToCalving(p.daysToCalving)}</Text>
         </View>
       </View>
     );

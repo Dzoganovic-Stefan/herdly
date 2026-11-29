@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { t } from '../../i18n/en';
+import { t } from '../../i18n';
 import { formatDayWithWeekday, formatEuro, formatNumber } from '../../lib/format';
 import { colors, fonts, fontSizes, layout } from '../../theme';
 import { Badge } from '../Badge';

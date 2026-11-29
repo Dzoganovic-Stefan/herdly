@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { migrate } from '../src/db/migrate';
 import { DEFAULT_SETTINGS, MIGRATIONS } from '../src/db/schema';
 import { resetSampleData, seedSampleData, wipeAllData } from '../src/db/seed';
-import { loadSettings, saveSettings } from '../src/db/settingsQueries';
+import { loadLanguage, loadSettings, saveLanguage, saveSettings } from '../src/db/settingsQueries';
 import type { Db } from '../src/db/types';
 import { parseName, parsePeriodDays, parsePrice } from '../src/lib/settingsForm';
 
@@ -63,11 +63,24 @@ async function main() {
   check('database is at the latest version',
     (oldEmpty.raw.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, MIGRATIONS.length);
 
+  // --- Language ---
+  check('default language is Montenegrin', await loadLanguage(fresh), 'me');
+  check('old English default names became Montenegrin', (await loadSettings(fresh)).farmName, 'Moja farma');
+  await saveLanguage(fresh, 'en');
+  check('save then load language', await loadLanguage(fresh), 'en');
+  check('saving the language keeps one row', rowCount(fresh), 1);
+  const noRow = openTestDb();
+  await migrate(noRow);
+  noRow.raw.exec('DELETE FROM settings');
+  await saveLanguage(noRow, 'en');
+  check('saving the language works when the row is missing', await loadLanguage(noRow), 'en');
+
   // --- Save and load ---
   await saveSettings(fresh, { farmName: 'Green Hill', dairyName: 'Lake Dairy', pricePerLitreEur: 0.475, paymentPeriodDays: 10 });
   check('save then load', await loadSettings(fresh),
     { farmName: 'Green Hill', dairyName: 'Lake Dairy', pricePerLitreEur: 0.475, paymentPeriodDays: 10 });
   check('save keeps a single row', rowCount(fresh), 1);
+  check('saving the form keeps the language', await loadLanguage(fresh), 'en');
 
   // --- Seed, reset and wipe keep exactly one settings row ---
   const dev = openTestDb();
@@ -80,6 +93,11 @@ async function main() {
   await wipeAllData(dev);
   check('start empty leaves the default settings row', await loadSettings(dev), DEFAULT_SETTINGS);
   check('start empty leaves one row', rowCount(dev), 1);
+  await saveLanguage(dev, 'en');
+  await resetSampleData(dev, '2026-11-09');
+  check('reset sample data keeps the chosen language', await loadLanguage(dev), 'en');
+  await wipeAllData(dev);
+  check('start empty keeps the chosen language', await loadLanguage(dev), 'en');
 
   // --- Price validation ---
   check('price 0.42', parsePrice('0.42'), 0.42);

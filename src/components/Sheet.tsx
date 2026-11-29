@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import {
   KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
-import { t } from '../i18n/en';
+import { t } from '../i18n';
 import { colors, fonts, fontSizes, layout } from '../theme';
 
 // A form that slides up from the bottom over the current screen.

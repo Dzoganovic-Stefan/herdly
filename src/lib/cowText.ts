@@ -1,7 +1,7 @@
 // Turns cow data into the words and colors shown on screen.
 // Kept apart from cows.ts so the rules there stay free of UI text.
 
-import { t } from '../i18n/en';
+import { t } from '../i18n';
 import type { CowStatus } from '../db/types';
 import { status as statusColors } from '../theme';
 import { ageOf, type CowData, type HistoryEvent, type Note } from './cows';

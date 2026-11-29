@@ -4,6 +4,7 @@
 // Needs only Node (uses its built-in SQLite), not the phone.
 
 import { DatabaseSync } from 'node:sqlite';
+import { setLanguage } from '../src/i18n';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { migrate } from '../src/db/migrate';
 import { addHeat, addService, addTreatment, loadCows } from '../src/db/queries';
@@ -43,6 +44,9 @@ async function load(db: ReturnType<typeof openTestDb>, today: string): Promise<C
   const data = await loadCows(db as unknown as SQLiteDatabase);
   return data.map((c) => deriveCow(c, today)).sort(compareCows);
 }
+
+// These checks compare English text and English number formats.
+setLanguage('en');
 
 async function main() {
   const today = '2026-11-09'; // the mockup day

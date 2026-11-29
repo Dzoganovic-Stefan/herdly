@@ -79,18 +79,28 @@ export const MIGRATIONS: string[] = [
   // Version 2: default settings row. A fresh install has no row (only the dev
   // seed wrote it), so the app silently used invented values. INSERT OR IGNORE
   // keeps an existing row (a phone that already ran the seed) untouched.
-  // The values must stay the same as DEFAULT_SETTINGS below.
+  // (Version 3 renames these two default names to Montenegrin.)
   `
   INSERT OR IGNORE INTO settings (id, farm_name, dairy_name, price_per_litre_eur, payment_period_days)
   VALUES (1, 'My farm', 'My dairy', 0.42, 15);
   `,
+
+  // Version 3: app language ('me' = Montenegrin, 'en' = English), default
+  // Montenegrin. Names that are still the English defaults from version 2 become
+  // the Montenegrin defaults; anything the user typed is left alone.
+  `
+  ALTER TABLE settings ADD COLUMN language TEXT NOT NULL DEFAULT 'me' CHECK (language IN ('me', 'en'));
+  UPDATE settings SET farm_name = 'Moja farma', dairy_name = 'Moja mljekara'
+    WHERE farm_name = 'My farm' AND dairy_name = 'My dairy';
+  `,
 ];
 
-// What the settings row holds on a fresh install (same as migration 2). Used
-// by "Start empty", which wipes everything but must leave a usable settings row.
+// What the settings row holds on a fresh install (migrations 2 and 3). Used
+// by "Start empty", which wipes the farm data but must leave usable settings.
+// (The language is not part of this: "Start empty" keeps the chosen language.)
 export const DEFAULT_SETTINGS = {
-  farmName: 'My farm',
-  dairyName: 'My dairy',
+  farmName: 'Moja farma',
+  dairyName: 'Moja mljekara',
   pricePerLitreEur: 0.42,
   paymentPeriodDays: 15,
 };
@@ -104,5 +114,6 @@ export const ALL_TABLES_CHILDREN_FIRST = [
   'cows',
   'milk_entries',
   'payments',
-  'settings',
+  // 'settings' is not here: it is a single row that must always exist, and it
+  // holds the chosen language. wipeAllData() resets its values instead.
 ];

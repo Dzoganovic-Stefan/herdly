@@ -1,6 +1,7 @@
-// All UI text lives here, never in components, so Montenegrin can be added
-// later as a second file (e.g. src/i18n/me.ts) with the same shape.
-// Screens add their own sections to this object as they are built.
+// All UI text lives here (English) and in me.ts (Montenegrin), never in
+// components. me.ts must have exactly the same shape: its type is `Strings`,
+// so the compiler reports any missing or extra key. Components do not import
+// this file; they import `t` from src/i18n/index.ts, which picks the language.
 
 export const en = {
   tabs: {
@@ -18,6 +19,19 @@ export const en = {
     // Index 0 = Sunday (same as JavaScript's getDay()).
     weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     today: 'Today',
+    // How dates are put together. Other languages change the order and the
+    // punctuation (Montenegrin writes "9. nov"), so the patterns live here too.
+    dayMonth: (day: number, month: string) => `${day} ${month}`, // "9 Nov"
+    dayMonthYear: (day: number, month: string, year: number) => `${day} ${month} ${year}`,
+    weekdayDate: (weekday: string, date: string) => `${weekday} ${date}`, // "Mon 9 Nov"
+    homeDate: (weekday: string, day: number, month: string) => `${weekday}, ${day} ${month}`,
+    period: (from: number, to: number, month: string) => `${from}-${to} ${month}`, // "1-15 Nov"
+  },
+  // Number and money format: 3032 -> "3,032" and 2528.82 -> "€2,528.82".
+  numbers: {
+    thousandsSeparator: ',',
+    decimalSeparator: '.',
+    euro: (amount: string) => `€${amount}`,
   },
   // Breed names as stored in the database -> text shown on screen.
   breeds: { Simmental: 'Simmental', Holstein: 'Holstein' },
@@ -77,7 +91,7 @@ export const en = {
     pregnantAi: 'Pregnant · insemination (AI)',
     pregnantBull: 'Pregnant · bull',
     servedAndDue: (served: string, due: string) => `Served ${served} · due ${due}`,
-    daysToCalving: 'days to calving',
+    daysToCalving: (n: number) => (n === 1 ? 'day to calving' : 'days to calving'),
     tooYoung: 'Too young to breed',
     tooYoungSub: 'First service at about 15 months',
     heatTitle: 'Heat expected today',
@@ -142,6 +156,9 @@ export const en = {
   settings: {
     title: 'Settings',
     subtitle: 'Used on the Home and Milk screens',
+    language: 'Language',
+    // Language names are always shown in their own language.
+    languageNames: { me: 'Crnogorski', en: 'English' },
     farmName: 'Farm name',
     dairyName: 'Dairy name',
     price: 'Price per litre (EUR)',
@@ -175,7 +192,8 @@ export const en = {
       daysToPayday: (n: number) => (n === 1 ? 'day to payday' : 'days to payday'),
       expectedBy: (date: string) => `Expected by ${date}`,
       expected: (litres: string, money: string) => `about ${litres} L · ${money}`,
-      accessible: (litres: string, days: number) => `${litres} litres so far, ${days} days to payday`,
+      accessible: (litres: string, _litresCount: number, days: number) =>
+        `${litres} litres so far, ${days} days to payday`,
     },
     tank: {
       title: (date: string) => `Today's tank · ${date}`,
@@ -203,7 +221,7 @@ export const en = {
       paid: (date: string) => `Paid ${date}`,
       notPaid: 'Not paid yet · tap to record',
       empty: 'Finished periods will show up here.',
-      rowLabel: (range: string, litres: string, state: string, amount: string) =>
+      rowLabel: (range: string, litres: string, _litresCount: number, state: string, amount: string) =>
         `${range}, ${litres} litres, ${state}, ${amount}. Tap to edit.`,
     },
     paymentForm: {
@@ -226,7 +244,7 @@ export const en = {
       soFar: (money: string) => `so far this period · about ${money}`,
       delivered: (days: number, total: number) => `${days} of ${total} days delivered`,
       tapToLog: " · tap to log today's tank",
-      accessible: (litres: string, daysToPayday: number, footer: string) =>
+      accessible: (litres: string, _litresCount: number, daysToPayday: number, footer: string) =>
         `${litres} litres so far this period, ${daysToPayday} days to payday. ${footer}`,
     },
     herd: { cows: 'Cows', milking: 'Milking', dry: 'Dry', pregnant: 'Pregnant' },
@@ -248,6 +266,3 @@ export const en = {
 };
 
 export type Strings = typeof en;
-
-// Only English for now. When a second language exists, pick it here.
-export const t: Strings = en;

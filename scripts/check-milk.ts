@@ -3,6 +3,7 @@
 // numbers shown in the mockups (3,032 L, EUR 1,273, 6 days to payday, ...).
 
 import { DatabaseSync } from 'node:sqlite';
+import { setLanguage } from '../src/i18n';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { loadMilkData, saveMilkEntry, savePayment } from '../src/db/milkQueries';
 import { migrate } from '../src/db/migrate';
@@ -32,6 +33,9 @@ function check(name: string, actual: unknown, expected: unknown) {
   if (!ok) failures++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : `  expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`}`);
 }
+
+// These checks compare English text and English number formats.
+setLanguage('en');
 
 async function main() {
   const today = '2026-11-09'; // the mockup day

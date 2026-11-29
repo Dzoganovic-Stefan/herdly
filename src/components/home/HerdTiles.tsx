@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { t } from '../../i18n/en';
+import { t } from '../../i18n';
 import { colors, fonts, fontSizes, status } from '../../theme';
 
 type Counts = { all: number; milking: number; dry: number; pregnant: number };

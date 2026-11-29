@@ -10,7 +10,7 @@ import { TreatmentSheet } from '../../../components/cows/TreatmentSheet';
 import { Icon } from '../../../components/Icon';
 import { useTabBarSpace } from '../../../hooks/useTabBarSpace';
 import { useCows } from '../../../hooks/useCows';
-import { t } from '../../../i18n/en';
+import { t, useLanguage } from '../../../i18n';
 import { ageText, historyText, statusText, statusTone } from '../../../lib/cowText';
 import { historyOf } from '../../../lib/cows';
 import { formatDay } from '../../../lib/format';
@@ -18,6 +18,7 @@ import { colors, fonts, fontSizes, layout } from '../../../theme';
 
 export default function CowDetailScreen() {
   const router = useRouter();
+  useLanguage(); // redraw this screen (and everything in it) when the language changes
   const tabBarSpace = useTabBarSpace(); // the floating tab bar covers the bottom
   const { tag } = useLocalSearchParams<{ tag: string }>();
   const { cows, today, reload } = useCows();

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { addCow, earTagExists } from '../../db/queries';
 import type { Breed, CowStatus } from '../../db/types';
-import { t } from '../../i18n/en';
+import { t } from '../../i18n';
 import { parseDate } from '../../lib/dates';
 import { colors, fonts, status as statusColors } from '../../theme';
 import { Button } from '../Button';

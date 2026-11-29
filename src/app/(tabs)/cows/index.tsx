@@ -8,7 +8,7 @@ import { CowRow } from '../../../components/cows/CowRow';
 import { Icon } from '../../../components/Icon';
 import { useTabBarSpace } from '../../../hooks/useTabBarSpace';
 import { useCows } from '../../../hooks/useCows';
-import { t } from '../../../i18n/en';
+import { t, useLanguage } from '../../../i18n';
 import { herdCounts, matchesFilter, type Filter } from '../../../lib/cows';
 import { colors, fonts, fontSizes, layout } from '../../../theme';
 
@@ -16,6 +16,7 @@ const FILTERS: Filter[] = ['all', 'milking', 'dry', 'pregnant', 'young'];
 
 export default function CowsScreen() {
   const router = useRouter();
+  const language = useLanguage(); // redraw this screen (and everything in it) when the language changes
   const tabBarSpace = useTabBarSpace(); // the floating tab bar covers the bottom
   const { cows, today, reload } = useCows();
   const [filter, setFilter] = useState<Filter>('all');
@@ -89,6 +90,7 @@ export default function CowsScreen() {
       <View style={[styles.listCard, { marginBottom: tabBarSpace }]}>
         <FlatList
           data={visible}
+          extraData={language}
           keyExtractor={(c) => String(c.id)}
           keyboardShouldPersistTaps="handled"
           renderItem={({ item, index }) => (

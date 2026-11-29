@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { t } from '../i18n/en';
+import { t } from '../i18n';
 import { addDays } from '../lib/dates';
 import { formatDayWithWeekday } from '../lib/format';
 import { colors, fonts, layout } from '../theme';

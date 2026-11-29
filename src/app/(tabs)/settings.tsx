@@ -6,9 +6,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../components/Button';
 import { Field, inputStyle } from '../../components/Sheet';
 import { useTabBarSpace } from '../../hooks/useTabBarSpace';
-import { loadSettings, saveSettings } from '../../db/settingsQueries';
+import { ChoiceChip } from '../../components/ChoiceChip';
+import { loadSettings, saveLanguage, saveSettings } from '../../db/settingsQueries';
 import { resetSampleData, wipeAllData } from '../../db/seed';
-import { t } from '../../i18n/en';
+import { LANGUAGES, setLanguage, t, useLanguage, type Language } from '../../i18n';
 import { parseName, parsePeriodDays, parsePrice } from '../../lib/settingsForm';
 import { colors, fonts, fontSizes, layout, status } from '../../theme';
 
@@ -23,6 +24,7 @@ export default function SettingsScreen() {
   const [form, setForm] = useState<Form | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [saved, setSaved] = useState(false);
+  const language = useLanguage(); // redraw this screen when the language changes
 
   // Fill the form from the database. Runs every time the tab comes into focus.
   const load = useCallback(async () => {
@@ -47,6 +49,15 @@ export default function SettingsScreen() {
     setForm((f) => (f ? { ...f, [field]: value } : f));
     setSaved(false);
     setErrors((e) => ({ ...e, [field]: undefined }));
+  }
+
+  // Language takes effect at once (no Save button): store it, then switch.
+  // Error messages already on screen are in the old language, so clear them.
+  async function chooseLanguage(next: Language) {
+    await saveLanguage(db, next);
+    setLanguage(next);
+    setErrors({});
+    setSaved(false);
   }
 
   async function save() {
@@ -100,6 +111,20 @@ export default function SettingsScreen() {
           <View>
             <Text style={styles.title} accessibilityRole="header">{t.settings.title}</Text>
             <Text style={styles.subtitle}>{t.settings.subtitle}</Text>
+          </View>
+
+          <View style={styles.languageBlock}>
+            <Text style={styles.languageLabel}>{t.settings.language}</Text>
+            <View style={styles.languageRow}>
+              {LANGUAGES.map((code) => (
+                <ChoiceChip
+                  key={code}
+                  label={t.settings.languageNames[code]}
+                  selected={language === code}
+                  onPress={() => chooseLanguage(code)}
+                />
+              ))}
+            </View>
           </View>
 
           {!form ? (
@@ -190,6 +215,16 @@ const styles = StyleSheet.create({
   content: { padding: layout.screenPadding, gap: 16 },
   title: { fontFamily: fonts.heading, fontSize: fontSizes.screenTitle, color: colors.heading },
   subtitle: { fontFamily: fonts.bodyMedium, fontSize: fontSizes.body, color: colors.muted, marginTop: 2 },
+  languageBlock: { gap: 8 },
+  // Same small uppercase label as the form fields (see Field in Sheet.tsx).
+  languageLabel: {
+    fontFamily: fonts.bodyHeavy,
+    fontSize: fontSizes.label,
+    letterSpacing: 0.96,
+    textTransform: 'uppercase',
+    color: colors.muted,
+  },
+  languageRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   fieldWrap: { gap: 6 },
   error: { fontFamily: fonts.bodySemi, fontSize: fontSizes.body, color: status.danger.text },
   savedText: { fontFamily: fonts.bodyBold, fontSize: fontSizes.body, color: status.good.text, textAlign: 'center' },

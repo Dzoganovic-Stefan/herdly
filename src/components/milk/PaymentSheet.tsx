@@ -2,7 +2,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput } from 'react-native';
 import { savePayment } from '../../db/milkQueries';
-import { t } from '../../i18n/en';
+import { t } from '../../i18n';
 import { formatEuro, formatNumber, formatPeriod } from '../../lib/format';
 import type { PastPeriod } from '../../lib/milk';
 import { colors, fonts, fontSizes } from '../../theme';

@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { t } from '../../i18n/en';
+import { t } from '../../i18n';
 import { formatDay, formatEuro, formatNumber, formatPeriod } from '../../lib/format';
 import type { PeriodSummary } from '../../lib/milk';
 import { colors, fonts, fontSizes, layout } from '../../theme';
@@ -13,7 +13,7 @@ export function PeriodHero({ summary, today }: { summary: PeriodSummary; today: 
     <View
       style={styles.card}
       accessible
-      accessibilityLabel={`${m.label(formatPeriod(summary.period))}. ${m.accessible(litres, summary.daysToPayday)}`}
+      accessibilityLabel={`${m.label(formatPeriod(summary.period))}. ${m.accessible(litres, summary.totalLitres, summary.daysToPayday)}`}
     >
       <View style={styles.topRow}>
         <View style={styles.flex}>

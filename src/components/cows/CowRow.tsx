@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { t } from '../../i18n/en';
+import { t } from '../../i18n';
 import { ageText, noteText, noteTone, statusText, statusTone } from '../../lib/cowText';
 import type { CowView } from '../../lib/cows';
 import { colors, fonts, fontSizes, status } from '../../theme';

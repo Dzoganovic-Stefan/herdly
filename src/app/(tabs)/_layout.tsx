@@ -2,7 +2,7 @@ import { Tabs } from 'expo-router';
 import { TabButton } from '../../components/TabButton';
 import { TabItem } from '../../components/TabItem';
 import { useTabBarBottom } from '../../hooks/useTabBarSpace';
-import { t } from '../../i18n/en';
+import { t, useLanguage } from '../../i18n';
 import { colors, fonts, fontSizes, layout } from '../../theme';
 
 // Bottom tab bar. File names in this folder become the tabs:
@@ -10,6 +10,7 @@ import { colors, fonts, fontSizes, layout } from '../../theme';
 // Design: floating rounded bar, icons only; the active tab has a soft pill (see TabItem).
 export default function TabsLayout() {
   const bottom = useTabBarBottom();
+  useLanguage(); // redraw this screen (and everything in it) when the language changes
   return (
     <Tabs
       screenOptions={{

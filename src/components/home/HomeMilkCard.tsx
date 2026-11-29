@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { t } from '../../i18n/en';
+import { t } from '../../i18n';
 import { formatDay, formatEuro, formatNumber } from '../../lib/format';
 import type { PeriodSummary } from '../../lib/milk';
 import { colors, fonts, fontSizes, layout, status } from '../../theme';
@@ -18,7 +18,7 @@ export function HomeMilkCard({ summary, today }: { summary: PeriodSummary; today
     <Pressable
       onPress={() => router.push('/milk')}
       accessibilityRole="button"
-      accessibilityLabel={`${m.label(formatDay(summary.period.end, today))}. ${m.accessible(litres, summary.daysToPayday, footer)}`}
+      accessibilityLabel={`${m.label(formatDay(summary.period.end, today))}. ${m.accessible(litres, summary.totalLitres, summary.daysToPayday, footer)}`}
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.92 }]}
     >
       <View style={styles.labelRow}>
