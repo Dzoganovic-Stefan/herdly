@@ -22,7 +22,7 @@ Type sizes used: screen title 26-28 (Fraunces 700), cow tag title 40, section ti
 | hero-label | #F6D7B5 | small labels on hero cards |
 | hero-sub | #FBE9D6 | secondary text on hero cards |
 | card | #FFFAF4 | cards and tab bar |
-| card-border | #EEDFCF | card borders, tab bar top border |
+| card-border | #EEDFCF | card borders, tab bar outline |
 | divider | #F1E3D3 | lines between list rows |
 | input-border | #E3CDB5 | input and chip borders |
 | chip-fill | #F6E3CF | neutral tag chip, plus button |
