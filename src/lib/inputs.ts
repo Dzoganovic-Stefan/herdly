@@ -15,8 +15,9 @@ export function parseEarTag(text: string): number | null {
   return tag;
 }
 
-// The optional mother field of the cow form: empty means no mother.
-export const parseMotherTag = (text: string): number | null => (text ? Number(text) : null);
+// The optional mother field of the cow form: empty means no mother. "0" or "000"
+// is not an ear tag, so it also means no mother (it used to be saved as tag 0).
+export const parseMotherTag = (text: string): number | null => parseEarTag(text);
 
 // "Calvings so far" field: digits only, at most 2; empty means 0.
 export const typeCalvings = (text: string) => digitsOnly(text).slice(0, 2);

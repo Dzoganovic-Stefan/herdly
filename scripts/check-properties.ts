@@ -198,7 +198,8 @@ function numberFields() {
     (text) => {
       const m = parseMotherTag(text);
       if (text === '') return m === null ? true : 'empty text must mean no mother';
-      return m !== null && m >= 1 ? true : `"${text}" became ${m}`;
+      if (m === null) return Number(text) === 0 ? true : `"${text}" was refused`; // "0" / "000" = no mother
+      return m >= 1 ? true : `"${text}" became ${m}`;
     });
 
   property('litres: typed text gives null or a whole number from 0 to 9999',
