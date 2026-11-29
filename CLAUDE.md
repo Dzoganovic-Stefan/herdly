@@ -13,7 +13,7 @@ Read these docs before writing code:
 
 - All file names, folder names, identifiers, comments, commit messages and docs are in English. (The owner chats in Serbian/Montenegrin, but the code base is English only.)
 - The app must work with no internet. There is no connection in the barn. Everything is stored on the phone first; any sync comes later.
-- UI text lives in one place (`src/i18n/en.ts`), never hard-coded in components, so Montenegrin can be added later. UI language for now is English. Currency is euro.
+- UI text lives in two files, never hard-coded in components: `src/i18n/me.ts` (Montenegrin, Latin script, ijekavica; the default) and `src/i18n/en.ts` (English). Both have exactly the same keys (`npm run check:i18n`). Components and lib files import `t` from `src/i18n` (never from `en.ts`/`me.ts`), and every screen calls `useLanguage()` so it redraws when the language is switched in Settings. Montenegrin has three plural forms: use `plural(n, one, few, many)`. Numbers, money and dates are formatted by `src/lib/format.ts` using the active language (`3.032`, `2.528,82 €`, `9. nov`). Currency is euro. Values stored in the database stay English (`'Simmental'`, `'milking'`, `'ai'`); only their display text is translated.
 - Minimum text size is 12 px. Minimum touch target is 44 px. Keep the earthy, warm look from `docs/design-system.md`; do not restyle it.
 - The owner can read and edit code (Java is the main language, basic React). Prefer plain, readable code over clever abstractions. Explain non-obvious choices in short comments.
 

@@ -1,10 +1,10 @@
 # Data model
 
-All data lives in a local SQLite database on the phone. Dates are stored as ISO strings (YYYY-MM-DD). Table and column names are English.
+All data lives in a local SQLite database on the phone. Dates are stored as ISO strings (YYYY-MM-DD). Table and column names are English, and so are the stored values (`'Simmental'`, `'milking'`, `'ai'`); the app translates them only for display.
 
 ## Tables
 
-- `settings` (single row, `id` = 1): `farm_name`, `dairy_name`, `price_per_litre_eur` (sample 0.42), `payment_period_days` (15). The row always exists: migration 2 inserts defaults ("My farm", "My dairy", 0.42, 15) on a fresh install, the sample seed replaces it with sample names, and "Start empty" restores the defaults. Edited on the Settings tab.
+- `settings` (single row, `id` = 1): `farm_name`, `dairy_name`, `price_per_litre_eur` (sample 0.42), `payment_period_days` (15), `language` (`'me'` Montenegrin, the default, or `'en'`). The row always exists: migration 2 inserts defaults on a fresh install (migration 3 adds `language` and renames the default names to "Moja farma" / "Moja mljekara"), the sample seed overwrites the four values with sample names, and "Start empty" restores the defaults. Neither touches `language`. Edited on the Settings tab.
 - `cows`
   - `ear_tag` (integer, unique, shown as `#1042`)
   - `breed` ("Simmental" or "Holstein")

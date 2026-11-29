@@ -91,7 +91,7 @@ export const en = {
     pregnantAi: 'Pregnant · insemination (AI)',
     pregnantBull: 'Pregnant · bull',
     servedAndDue: (served: string, due: string) => `Served ${served} · due ${due}`,
-    daysToCalving: (n: number) => (n === 1 ? 'day to calving' : 'days to calving'),
+    daysToCalving: (n: number): string => (n === 1 ? 'day to calving' : 'days to calving'),
     tooYoung: 'Too young to breed',
     tooYoungSub: 'First service at about 15 months',
     heatTitle: 'Heat expected today',
@@ -189,7 +189,7 @@ export const en = {
     period: {
       label: (range: string) => `This period · ${range}`,
       soFar: (money: string) => `so far · about ${money}`,
-      daysToPayday: (n: number) => (n === 1 ? 'day to payday' : 'days to payday'),
+      daysToPayday: (n: number): string => (n === 1 ? 'day to payday' : 'days to payday'),
       expectedBy: (date: string) => `Expected by ${date}`,
       expected: (litres: string, money: string) => `about ${litres} L · ${money}`,
       accessible: (litres: string, _litresCount: number, days: number) =>

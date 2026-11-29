@@ -35,7 +35,8 @@
     "typecheck": "tsc --noEmit",
     "check:cows": "tsx scripts/check-cows.ts",
     "check:milk": "tsx scripts/check-milk.ts",
-    "check:settings": "tsx scripts/check-settings.ts"
+    "check:settings": "tsx scripts/check-settings.ts",
+    "check:i18n": "tsx scripts/check-i18n.ts"
   },
   "private": true
 }

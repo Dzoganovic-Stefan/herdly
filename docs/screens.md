@@ -1,6 +1,6 @@
 # Screens
 
-Four bottom tabs: Home, Cows, Milk, Settings. Settings was added after the mockups (it is not in V4). All numbers and names below are sample data; the real app reads everything from the local database (see `data-model.md`). Dates in the mockups assume "today" is Mon 9 Nov 2026.
+Four bottom tabs: Home, Cows, Milk, Settings. Settings was added after the mockups (it is not in V4). The text in this file is English. The app ships in Montenegrin (default) and English, switchable in Settings; Montenegrin writes numbers as `3.032` and `2.528,82 €` and dates as `9. nov`, `pon, 9. nov`, `1-15. nov`. All numbers and names below are sample data; the real app reads everything from the local database (see `data-model.md`). Dates in the mockups assume "today" is Mon 9 Nov 2026.
 
 ## 1. Home ("Front page")
 
@@ -79,13 +79,14 @@ Tapping a row opens the cow detail (replaces the list; back button returns to th
 
 Fourth tab, after Milk (gear icon). Title "Settings", subtitle "Used on the Home and Milk screens".
 
+- **Language**: two chips at the top, "Crnogorski" and "English". The choice is saved at once (no Save button) and every screen switches immediately, without restarting the app. Default is Montenegrin.
 - **Fields** (all stored in the `settings` table, see `data-model.md`):
   - Farm name (shown on Home) and Dairy name (shown on Milk): required, up to 60 characters.
   - Price per litre (EUR): decimals allowed, `0.42` or `0,42`, more than 0 and at most 5, up to 3 decimals.
   - Payment period (days): whole number from 1 to 31. It is only shown as text on the Milk screen; periods are still 1-15 and 16-end of month.
 - **Save settings** button (primary pill). Invalid fields show a red message under the field and nothing is saved. After a successful save a green "Saved" line appears. The form is reloaded from the database each time the tab opens, so unsaved edits are dropped.
 - **Developer** section at the bottom: "Reset sample data" and "Start empty". Each asks for confirmation first. Shown only in development builds (`__DEV__`); the release build for the family does not contain it.
-- A fresh install already has a settings row with defaults (farm "My farm", dairy "My dairy", EUR 0.42, 15 days), created by migration 2.
+- A fresh install already has a settings row with defaults (farm "Moja farma", dairy "Moja mljekara", EUR 0.42, 15 days, language Montenegrin), created by migrations 2 and 3.
 
 ## Navigation
 

@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.cardBorder,
     paddingVertical: 12,
-    paddingHorizontal: 8,
+    paddingHorizontal: 4, // narrow: a long label such as "Zasušene" must fit on one line
     alignItems: 'center',
     justifyContent: 'center',
   },

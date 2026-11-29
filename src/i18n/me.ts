@@ -1,22 +1,275 @@
 // Montenegrin (Latin script, ijekavica). Same shape as en.ts: the type
 // `Strings` makes the compiler report any missing or extra key.
-// (Work in progress: only the number and date formats are Montenegrin so far.)
+//
+// Grammar notes:
+// - plural(n, one, few, many) picks the right form: 1 dan, 2 dana, 5 dana, 21 dan.
+// - monthsLong holds the genitive form ("od 1. do 15. novembra"); `months` is
+//   the short form used in dates ("9. nov").
+// - Free text that the user typed (treatment reasons) cannot be declined, so
+//   it is written after a colon: "Liječenje: mastitis".
 
-import { en, type Strings } from './en';
+import type { Strings } from './en';
+import { plural } from './plural';
+
+const days = (n: number) => `${n} ${plural(n, 'dan', 'dana', 'dana')}`;
+const litres = (n: number) => `${plural(n, 'litar', 'litra', 'litara')}`;
 
 export const me: Strings = {
-  ...en,
+  tabs: {
+    // The tab bar shows only icons; these words are read out by screen readers.
+    home: 'Početna',
+    cows: 'Krave',
+    milk: 'Mlijeko',
+    settings: 'Podešavanja',
+  },
   dates: {
-    ...en.dates,
-    dayMonth: (day, month) => `${day}. ${month}`,
+    months: ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec'],
+    monthsLong: [
+      'januara', 'februara', 'marta', 'aprila', 'maja', 'juna',
+      'jula', 'avgusta', 'septembra', 'oktobra', 'novembra', 'decembra',
+    ],
+    // Index 0 = Sunday (same as JavaScript's getDay()).
+    weekdays: ['ned', 'pon', 'uto', 'sri', 'čet', 'pet', 'sub'],
+    today: 'Danas',
+    dayMonth: (day, month) => `${day}. ${month}`, // "9. nov"
     dayMonthYear: (day, month, year) => `${day}. ${month} ${year}`,
-    weekdayDate: (weekday, date) => `${weekday} ${date}`,
-    homeDate: (weekday, day, month) => `${weekday}, ${day}. ${month}`,
-    period: (from, to, month) => `${from}-${to}. ${month}`,
+    weekdayDate: (weekday, date) => `${weekday} ${date}`, // "pon 9. nov"
+    homeDate: (weekday, day, month) => `${weekday}, ${day}. ${month}`, // "pon, 9. nov"
+    period: (from, to, month) => `${from}-${to}. ${month}`, // "1-15. nov"
   },
   numbers: {
     thousandsSeparator: '.',
     decimalSeparator: ',',
-    euro: (amount) => `${amount} €`,
+    euro: (amount) => `${amount} €`, // "2.528,82 €"
+  },
+  // Breed names as stored in the database -> text shown on screen.
+  breeds: { Simmental: 'Simentalac', Holstein: 'Holštajn' },
+  common: {
+    save: 'Sačuvaj',
+    cancel: 'Otkaži',
+    close: 'Zatvori',
+    loading: 'Učitavanje…',
+    dayAbbrev: 'Dan',
+    monthAbbrev: 'Mjesec',
+    yearAbbrev: 'Godina',
+    earlierDay: 'Jedan dan ranije',
+    laterDay: 'Jedan dan kasnije',
+  },
+  cows: {
+    title: 'Krave',
+    summary: (cows, milking, breeds) =>
+      `${cows} ${plural(cows, 'krava', 'krave', 'krava')} · muzne: ${milking} · ${breeds} ${plural(breeds, 'rasa', 'rase', 'rasa')}`,
+    add: 'Dodaj kravu',
+    searchPlaceholder: 'Pretraga po ušnoj markici, npr. 1042',
+    searchLabel: 'Pretraga po ušnoj markici',
+    emptyFiltered: 'Nema krave s tom markicom u ovoj grupi.',
+    emptyHerd: 'Još nema krava. Dodirnite + da dodate prvu.',
+    notFound: 'Ova krava nije pronađena.',
+    filters: { all: 'Sve', milking: 'Muzne', dry: 'Zasušene', pregnant: 'Steone', young: 'Podmladak' },
+    // Short on purpose: the badge sits in a crowded row of the cow list.
+    status: { milking: 'Muzna', dry: 'Zasušena', young: 'Mlada' },
+    note: {
+      withdrawal: (date) => `Mlijeko van tanka do ${date}`,
+      heat: 'Očekuje se bukanje danas',
+      calvingToday: 'Teljenje se očekuje danas',
+      calvingOverdue: (n) => `Teljenje kasni ${days(n)}`,
+      calvingIn: (n) => `Teljenje za ${days(n)}`,
+      pregnantDue: (date) => `Steona · teljenje ${date}`,
+      mother: (tag) => `Majka #${tag}`,
+      motherUnknown: 'Majka nije upisana',
+      notPregnant: 'Nije steona',
+    },
+    age: {
+      months: (n) => `${n} ${plural(n, 'mjesec', 'mjeseca', 'mjeseci')}`,
+      years: (n) => `${n} ${plural(n, 'godina', 'godine', 'godina')}`,
+    },
+    rowLabel: (tag, breed, age, note) => `Krava ${tag}, ${breed}, ${age}. ${note}`,
+  },
+  cowDetail: {
+    back: 'Sve krave',
+    earTag: 'Ušna markica',
+    breed: 'Rasa',
+    age: 'Starost',
+    calvings: 'Teljenja',
+    mother: 'Majka',
+    noMother: '—',
+    breedingTitle: 'Priplod',
+    healthTitle: 'Zdravlje',
+    historyTitle: 'Istorija',
+    historyEmpty: 'Još ništa nije upisano.',
+    pregnantAi: 'Steona · vještačko osjemenjivanje',
+    pregnantBull: 'Steona · bik',
+    servedAndDue: (served, due) => `Pripust ${served} · teljenje ${due}`,
+    daysToCalving: (n) => `${plural(n, 'dan', 'dana', 'dana')} do teljenja`,
+    tooYoung: 'Premlada za priplod',
+    tooYoungSub: 'Prvi pripust u starosti od oko 15 mjeseci',
+    heatTitle: 'Očekuje se bukanje danas',
+    heatSub: (lastCalving) =>
+      lastCalving
+        ? `Posljednje teljenje ${lastCalving} · pozovite veterinara ili koristite bika`
+        : 'Pozovite veterinara ili koristite bika',
+    notPregnantSub: 'Pratite bukanje u naredne 3 sedmice',
+    healthy: 'Zdrava',
+    healthyNoTreatments: 'Nema liječenja u posljednjih 30 dana',
+    healthyLastTreatment: (date, reason) => `Liječena ${date}: ${reason}`,
+    withdrawalTitle: 'Njeno mlijeko ne ide u tank',
+    withdrawalSub: (date, inText) => `Karenca ističe ${date}, ${inText}`,
+    inDays: (n) => (n === 0 ? 'danas' : n === 1 ? 'sjutra' : `za ${days(n)}`),
+    heatOrService: 'Bukanje ili pripust',
+    addTreatment: 'Dodaj liječenje',
+    history: {
+      ai: 'Vještački osjemenjena (veterinar)', // AI is always done by the vet (docs/product.md)
+      bull: 'Pripust bikom',
+      calved: (n) => `Otelila se, ${n}. teljenje`,
+      born: (mother) => (mother ? `Rođeno, majka #${mother}` : 'Rođeno na farmi'),
+      treated: (reason) => `Liječenje: ${reason}`,
+      heat: 'Primijećeno bukanje',
+    },
+  },
+  serviceForm: {
+    title: 'Bukanje ili pripust',
+    kind: 'Šta se desilo?',
+    heat: 'Primijećeno bukanje',
+    served: 'Pripust',
+    date: 'Datum',
+    method: 'Način',
+    ai: 'Vještačko (vet.)',
+    bull: 'Bik',
+    willCalve: (date) => `Teljenje se očekuje ${date}`,
+  },
+  treatmentForm: {
+    title: 'Dodaj liječenje',
+    date: 'Datum',
+    reason: 'Zbog čega?',
+    reasonPlaceholder: 'npr. Mastitis',
+    reasonChips: ['Mastitis', 'Papak', 'Vakcinacija', 'Antibiotik'],
+    withdrawal: 'Karenca za mlijeko',
+    noWithdrawal: 'Nema',
+    withdrawalYes: 'Mlijeko van tanka do',
+    withdrawalEnds: 'Karenca ističe',
+  },
+  addCowForm: {
+    title: 'Dodaj kravu',
+    earTag: 'Ušna markica',
+    earTagPlaceholder: 'npr. 1047',
+    breed: 'Rasa',
+    status: 'Grupa',
+    birthDate: 'Datum rođenja',
+    motherTag: 'Ušna markica majke (nije obavezno)',
+    calvings: 'Dosadašnja teljenja',
+    errorTag: 'Unesite ušnu markicu (samo cifre).',
+    errorTagTaken: 'Krava s ovom ušnom markicom već postoji.',
+    errorDate: 'Unesite stvaran datum rođenja koji nije u budućnosti.',
+    errorSave: 'Nije moguće sačuvati. Pokušajte ponovo.',
+  },
+  settings: {
+    title: 'Podešavanja',
+    subtitle: 'Koristi se na ekranima Početna i Mlijeko',
+    language: 'Jezik',
+    // Language names are always shown in their own language.
+    languageNames: { me: 'Crnogorski', en: 'English' },
+    farmName: 'Naziv farme',
+    dairyName: 'Naziv mljekare',
+    price: 'Cijena po litru (EUR)',
+    periodDays: 'Period isplate (dani)',
+    save: 'Sačuvaj podešavanja',
+    saved: 'Sačuvano',
+    errors: {
+      name: 'Unesite naziv (do 60 znakova)',
+      price: 'Unesite cijenu, npr. 0,42 (veću od 0, najviše 5)',
+      periodDays: 'Unesite cijeli broj dana, od 1 do 31',
+      saveFailed: 'Nije moguće sačuvati. Pokušajte ponovo.',
+    },
+    developer: {
+      title: 'Za programere',
+      note: 'Prikazuje se samo u razvojnim verzijama.',
+      reset: 'Vrati probne podatke',
+      resetTitle: 'Vratiti probne podatke?',
+      resetBody: 'Svi trenutni podaci se brišu i ponovo se pravi probno stado.',
+      empty: 'Počni od nule',
+      emptyTitle: 'Početi od nule?',
+      emptyBody: 'Sve krave, unosi mlijeka i isplate se brišu. Ovo se ne može poništiti.',
+      confirm: 'Obriši i nastavi',
+    },
+  },
+  milk: {
+    title: 'Mlijeko',
+    subtitle: (dairy, n) => `${dairy} preuzima svaki dan · isplata svakih ${days(n)}`,
+    period: {
+      label: (range) => `Ovaj period · ${range}`,
+      soFar: (money) => `do sada · oko ${money}`,
+      daysToPayday: (n) => `${plural(n, 'dan', 'dana', 'dana')} do isplate`,
+      expectedBy: (date) => `Očekivano do ${date}`,
+      expected: (litresText, money) => `oko ${litresText} L · ${money}`,
+      accessible: (litresText, litresCount, n) =>
+        `${litresText} ${litres(litresCount)} do sada, ${days(n)} do isplate`,
+    },
+    tank: {
+      title: (date) => `Današnji tank · ${date}`,
+      notLogged: 'Još nije upisano',
+      saved: 'Sačuvano',
+      worth: (money, price) => `vrijedi ${money} po cijeni ${price} po litru`,
+      save: 'Sačuvaj današnji tank',
+      update: 'Izmijeni današnji tank',
+      less: '5 litara manje',
+      more: '5 litara više',
+      typeExact: 'Dodirnite broj da upišete tačnu količinu',
+      litresLabel: 'Litara u tanku danas',
+      litresUnit: 'L',
+    },
+    chart: {
+      title: 'Litara po danu',
+      average: (n) => `prosjek ${n} L dnevno`,
+      description: (from, to, month, logged, average) =>
+        logged === 0
+          ? `Litara prikupljeno svakog dana od ${from}. do ${to}. ${month}. Još nijedan dan nije upisan.`
+          : `Litara prikupljeno svakog dana od ${from}. do ${to}. ${month}. Upisano ${days(logged)}, prosjek ${average} ${litres(average)}.`,
+    },
+    payments: {
+      title: 'Isplate',
+      paid: (date) => `Isplaćeno ${date}`,
+      notPaid: 'Još nije isplaćeno · dodirnite da upišete',
+      empty: 'Završeni periodi će se pojaviti ovdje.',
+      rowLabel: (range, litresText, litresCount, state, amount) =>
+        `${range}, ${litresText} ${litres(litresCount)}, ${state}, ${amount}. Dodirnite za izmjenu.`,
+    },
+    paymentForm: {
+      title: 'Isplata',
+      period: (range, litresText) => `${range} · ${litresText} L`,
+      amount: 'Primljeni iznos (€)',
+      amountPlaceholder: 'npr. 2528,82',
+      calculated: (money) => `Izračunato iz litara: ${money}`,
+      paidOn: 'Isplaćeno dana',
+    },
+  },
+  home: {
+    greeting: 'Dobro jutro',
+    subtitle: (farm, date) => (farm ? `${farm} · ${date}` : date),
+    offline: 'Sačuvano offline',
+    milk: {
+      label: (date) => `Mlijeko · isplata ${date}`,
+      notLogged: 'Danas nije upisano',
+      logged: 'Upisano',
+      soFar: (money) => `do sada u ovom periodu · oko ${money}`,
+      delivered: (delivered, total) => `${delivered} od ${total} dana isporučeno`,
+      tapToLog: ' · dodirnite da upišete današnji tank',
+      accessible: (litresText, litresCount, n, footer) =>
+        `${litresText} ${litres(litresCount)} do sada u ovom periodu, ${days(n)} do isplate. ${footer}`,
+    },
+    herd: { cows: 'Krave', milking: 'Muzne', dry: 'Zasušene', pregnant: 'Steone' },
+    attention: {
+      title: 'Traži pažnju',
+      allCows: 'Sve krave',
+      empty: 'Danas ništa ne traži pažnju.',
+      calvingDue: (date, method) => `Teljenje ${date} · ${method}`,
+      calvingPen: ' · u boks za teljenje',
+      methodAi: 'VO',
+      methodBull: 'bik',
+      withdrawalTitle: 'Mlijeko ne ide u tank',
+      withdrawalSub: (date) => `Karenca do ${date}`,
+      heatTitle: 'Očekuje se bukanje danas',
+      heatSub: 'Pozovite veterinara za VO ili koristite bika',
+      rowLabel: (tag, title, sub) => `Krava ${tag}. ${title}. ${sub}`,
+    },
   },
 };
