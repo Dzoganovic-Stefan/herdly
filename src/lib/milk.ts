@@ -2,6 +2,7 @@
 // Plain functions, no UI and no database, so they are easy to test.
 
 import { addDays, daysBetween } from './dates';
+import { clampLitres } from './inputs';
 import { previousPeriod, type Period } from './periods';
 
 export type MilkEntry = { date: string; litres: number };
@@ -76,9 +77,9 @@ export function summarizePeriod(
 // one, otherwise the most recent earlier day (usually yesterday).
 export function suggestedTankLitres(entries: MilkEntry[], today: string): number {
   const todays = entries.find((e) => e.date === today);
-  if (todays) return todays.litres;
+  if (todays) return clampLitres(todays.litres);
   const earlier = entries.filter((e) => e.date < today).sort((a, b) => b.date.localeCompare(a.date))[0];
-  return earlier ? earlier.litres : 0;
+  return earlier ? clampLitres(earlier.litres) : 0;
 }
 
 // One payment that arrived for a period (a period can have several).
