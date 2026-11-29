@@ -40,6 +40,19 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="cows"
+        listeners={({ navigation }) => ({
+          // Tapping Cows must always land on the list, never on a cow that was
+          // left open earlier. If the Cows stack has a cow on top, pop back to
+          // the list. Tapping the tab while already on it is handled by the
+          // stack itself. The back button inside a cow is untouched, so the
+          // search text and the selected filter survive that trip.
+          tabPress: () => {
+            const stack = navigation.getState().routes.find((r: { name: string; state?: { key?: string; index?: number } }) => r.name === 'cows')?.state;
+            if (stack?.key && (stack.index ?? 0) > 0) {
+              navigation.dispatch({ type: 'POP_TO_TOP', target: stack.key });
+            }
+          },
+        })}
         options={{
           title: t.tabs.cows,
           tabBarIcon: ({ color }) => <Icon name="cow" color={color} />,
