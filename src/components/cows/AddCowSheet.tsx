@@ -1,9 +1,10 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { addCow, earTagExists } from '../../db/queries';
+import { addCow, earTagProblem, updateCow } from '../../db/queries';
 import type { Breed, CowStatus } from '../../db/types';
 import { t } from '../../i18n';
+import type { CowData } from '../../lib/cows';
 import { parseDate } from '../../lib/dates';
 import { colors, fonts, status as statusColors } from '../../theme';
 import { Button } from '../Button';
@@ -12,11 +13,15 @@ import { Field, inputStyle, Sheet } from '../Sheet';
 
 const digitsOnly = (text: string) => text.replace(/\D/g, '');
 
-// "Add a cow" form. Birth date is typed as day / month / year because a
-// stepper would take far too many taps for a date years ago.
+// "Add a cow" form, also used as the "Edit cow" form: pass `cow` to edit her.
+// Birth date is typed as day / month / year because a stepper would take far
+// too many taps for a date years ago.
 export function AddCowSheet({
-  visible, today, onClose, onSaved,
-}: { visible: boolean; today: string; onClose: () => void; onSaved: () => void }) {
+  visible, today, cow, onClose, onSaved,
+}: {
+  visible: boolean; today: string; cow?: CowData; onClose: () => void;
+  onSaved: (earTag: number) => void; // the saved ear tag (it may have been changed)
+}) {
   const db = useSQLiteContext();
   const [earTag, setEarTag] = useState('');
   const [breed, setBreed] = useState<Breed>('Simmental');
@@ -30,12 +35,19 @@ export function AddCowSheet({
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (visible) {
+    if (!visible) return;
+    if (cow) {
+      const [y, m, d] = cow.birthDate.split('-');
+      setEarTag(String(cow.earTag)); setBreed(cow.breed); setStatus(cow.status);
+      setDay(String(Number(d))); setMonth(String(Number(m))); setYear(y);
+      setMother(cow.motherEarTag ? String(cow.motherEarTag) : '');
+      setCalvings(String(cow.calvingCount));
+    } else {
       setEarTag(''); setBreed('Simmental'); setStatus('milking');
       setDay(''); setMonth(''); setYear(''); setMother(''); setCalvings('1');
-      setError(null); setSaving(false);
     }
-  }, [visible]);
+    setError(null); setSaving(false);
+  }, [visible, cow]);
 
   async function save() {
     const tag = Number(earTag);
@@ -45,19 +57,25 @@ export function AddCowSheet({
 
     setSaving(true);
     try {
-      if (await earTagExists(db, tag)) {
-        setError(t.addCowForm.errorTagTaken);
+      // Ear tags are never reused, not even from animals that have left.
+      const problem = await earTagProblem(db, tag, cow?.id ?? null);
+      if (problem) {
+        setError(problem === 'left' ? t.addCowForm.errorTagLeft : t.addCowForm.errorTagTaken);
         return;
       }
-      await addCow(db, {
+      if (mother && Number(mother) === tag) return setError(t.addCowForm.errorMotherSelf);
+      const values = {
         earTag: tag,
         breed,
         status,
         birthDate,
-        motherEarTag: status === 'young' && mother ? Number(mother) : null,
+        // A cow born on the farm keeps her mother whatever her status.
+        motherEarTag: mother ? Number(mother) : null,
         calvingCount: status === 'young' ? 0 : Number(calvings || '0'),
-      });
-      onSaved();
+      };
+      if (cow) await updateCow(db, cow.id, values);
+      else await addCow(db, values);
+      onSaved(tag);
     } catch {
       setError(t.addCowForm.errorSave);
     } finally {
@@ -66,7 +84,7 @@ export function AddCowSheet({
   }
 
   return (
-    <Sheet visible={visible} title={t.addCowForm.title} onClose={onClose}>
+    <Sheet visible={visible} title={cow ? t.addCowForm.editTitle : t.addCowForm.title} onClose={onClose}>
       <Field label={t.addCowForm.earTag}>
         <TextInput
           style={inputStyle}
@@ -125,17 +143,17 @@ export function AddCowSheet({
         </View>
       </Field>
 
-      {status === 'young' ? (
-        <Field label={t.addCowForm.motherTag}>
-          <TextInput
-            style={inputStyle}
-            value={mother}
-            onChangeText={(v) => setMother(digitsOnly(v).slice(0, 9))}
-            keyboardType="number-pad"
-            placeholderTextColor={colors.muted}
-          />
-        </Field>
-      ) : (
+      <Field label={t.addCowForm.motherTag}>
+        <TextInput
+          style={inputStyle}
+          value={mother}
+          onChangeText={(v) => setMother(digitsOnly(v).slice(0, 9))}
+          keyboardType="number-pad"
+          placeholderTextColor={colors.muted}
+        />
+      </Field>
+
+      {status !== 'young' && (
         <Field label={t.addCowForm.calvings}>
           <TextInput
             style={inputStyle}

@@ -57,7 +57,7 @@ async function main() {
   const byTag = (tag: number) => cows.find((c) => c.earTag === tag)!;
 
   const counts = herdCounts(cows);
-  check('counts', counts, { all: 46, milking: 35, dry: 7, pregnant: 21, young: 4, breeds: 2 });
+  check('counts', counts, { all: 46, milking: 35, dry: 7, pregnant: 21, young: 4, breeds: 2, left: 0 });
   check('pregnant filter ignores milking/dry', cows.filter((c) => matchesFilter(c, 'pregnant')).length, 21);
   check('dry filter', cows.filter((c) => matchesFilter(c, 'dry')).length, 7);
 

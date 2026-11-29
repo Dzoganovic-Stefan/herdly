@@ -2,7 +2,7 @@
 // Kept apart from cows.ts so the rules there stay free of UI text.
 
 import { t } from '../i18n';
-import type { CowStatus } from '../db/types';
+import type { CowStatus, LeftReason } from '../db/types';
 import { status as statusColors } from '../theme';
 import { ageOf, type CowData, type HistoryEvent, type Note } from './cows';
 import { formatDay } from './format';
@@ -12,6 +12,8 @@ export type Tone = keyof typeof statusColors;
 export function noteText(note: Note, today: string): string {
   const n = t.cows.note;
   switch (note.kind) {
+    case 'left':
+      return n.left(leftReasonText(note.reason), formatDay(note.on, today));
     case 'withdrawal':
       return n.withdrawal(formatDay(note.until, today));
     case 'heat':
@@ -49,6 +51,10 @@ export function ageText(cow: CowData, today: string): string {
   return age.unit === 'months' ? t.cows.age.months(age.n) : t.cows.age.years(age.n);
 }
 
+export function leftReasonText(reason: LeftReason | null): string {
+  return t.cows.leftReason[reason ?? 'other'];
+}
+
 export function statusText(s: CowStatus): string {
   return t.cows.status[s];
 }
@@ -72,5 +78,7 @@ export function historyText(event: HistoryEvent): string {
       return h.treated(event.reason.charAt(0).toLowerCase() + event.reason.slice(1));
     case 'heat':
       return h.heat;
+    case 'left':
+      return h.left(leftReasonText(event.reason).toLowerCase());
   }
 }

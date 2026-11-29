@@ -64,8 +64,10 @@ export const me: Strings = {
     searchLabel: 'Pretraga po ušnoj markici',
     emptyFiltered: 'Nema krave s tom markicom u ovoj grupi.',
     emptyHerd: 'Još nema krava. Dodirnite + da dodate prvu.',
+    emptyLeft: 'Nijedna životinja nije napustila stado.',
     notFound: 'Ova krava nije pronađena.',
-    filters: { all: 'Sve', milking: 'Muzne', dry: 'Zasušene', pregnant: 'Steone', young: 'Podmladak' },
+    filters: { all: 'Sve', milking: 'Muzne', dry: 'Zasušene', pregnant: 'Steone', young: 'Podmladak', left: 'Napustile' },
+    leftReason: { sold: 'Prodata', died: 'Uginula', other: 'Ostalo' },
     // Short on purpose: the badge sits in a crowded row of the cow list.
     status: { milking: 'Muzna', dry: 'Zasušena', young: 'Mlada' },
     note: {
@@ -78,6 +80,7 @@ export const me: Strings = {
       mother: (tag) => `Majka #${tag}`,
       motherUnknown: 'Majka nije upisana',
       notPregnant: 'Nije steona',
+      left: (reason, date) => `Napustila stado · ${reason} ${date}`,
     },
     age: {
       months: (n) => `${n} ${plural(n, 'mjesec', 'mjeseca', 'mjeseci')}`,
@@ -96,6 +99,10 @@ export const me: Strings = {
     offspring: 'Telad',
     openCow: (tag) => `Otvori kravu ${tag}`,
     recordCalving: 'Upiši teljenje',
+    editCow: 'Izmijeni kravu',
+    removeFromHerd: 'Ukloni iz stada',
+    leftTheHerd: 'Napustila stado',
+    leftSub: (reason, date) => `${date} · ${reason}. Njena istorija je sačuvana.`,
     dryOff: 'Zasuši',
     backToMilking: 'Vrati u mužu',
     breedingTitle: 'Priplod',
@@ -129,6 +136,7 @@ export const me: Strings = {
       born: (mother) => (mother ? `Rođeno, majka #${mother}` : 'Rođeno na farmi'),
       treated: (reason) => `Liječenje: ${reason}`,
       heat: 'Primijećeno bukanje',
+      left: (reason) => `Napustila stado (${reason})`,
     },
   },
   calvingForm: {
@@ -141,6 +149,13 @@ export const me: Strings = {
     bornTo: (mother) => `Majka #${mother}`,
     later: 'Još nema ušne markice? Dodirnite Ne sada i dodajte tele kasnije preko Dodaj kravu.',
     skip: 'Ne sada',
+  },
+  removeForm: {
+    title: (tag) => `Ukloni #${tag} iz stada`,
+    reason: 'Zašto?',
+    date: 'Datum',
+    hint: 'Prelazi na listu Napustile. Njena istorija i telad ostaju u aplikaciji.',
+    confirm: 'Ukloni iz stada',
   },
   serviceForm: {
     title: 'Bukanje ili pripust',
@@ -166,6 +181,7 @@ export const me: Strings = {
   },
   addCowForm: {
     title: 'Dodaj kravu',
+    editTitle: 'Izmijeni kravu',
     earTag: 'Ušna markica',
     earTagPlaceholder: 'npr. 1047',
     breed: 'Rasa',
@@ -174,6 +190,8 @@ export const me: Strings = {
     motherTag: 'Ušna markica majke (nije obavezno)',
     calvings: 'Dosadašnja teljenja',
     errorTag: 'Unesite ušnu markicu (samo cifre).',
+    errorTagLeft: 'Ova ušna markica pripadala je životinji koja je napustila stado. Markice se ne koriste ponovo.',
+    errorMotherSelf: 'Krava ne može biti sama sebi majka.',
     errorTagTaken: 'Krava s ovom ušnom markicom već postoji.',
     errorDate: 'Unesite stvaran datum rođenja koji nije u budućnosti.',
     errorSave: 'Nije moguće sačuvati. Pokušajte ponovo.',

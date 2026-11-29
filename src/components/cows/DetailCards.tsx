@@ -96,7 +96,10 @@ export function FamilyCard({
         {!cow.motherEarTag ? (
           <Text style={styles.familyNone}>{d.noMother}</Text>
         ) : mother ? (
-          <TagButton earTag={mother.earTag} onPress={() => onOpen(mother.earTag)} />
+          <>
+            <TagButton earTag={mother.earTag} onPress={() => onOpen(mother.earTag)} />
+            {mother.leftOn && <Text style={styles.familyNone}>{d.leftTheHerd}</Text>}
+          </>
         ) : (
           // The mother is not in the app (sold or never added): show the number only.
           <Text style={styles.familyNone}>#{cow.motherEarTag}</Text>

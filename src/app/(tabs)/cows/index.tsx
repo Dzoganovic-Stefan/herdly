@@ -12,13 +12,13 @@ import { t, useLanguage } from '../../../i18n';
 import { herdCounts, matchesFilter, type Filter } from '../../../lib/cows';
 import { colors, fonts, fontSizes, layout } from '../../../theme';
 
-const FILTERS: Filter[] = ['all', 'milking', 'dry', 'pregnant', 'young'];
+const FILTERS: Filter[] = ['all', 'milking', 'dry', 'pregnant', 'young', 'left'];
 
 export default function CowsScreen() {
   const router = useRouter();
   const language = useLanguage(); // redraw this screen (and everything in it) when the language changes
   const tabBarSpace = useTabBarSpace(); // the floating tab bar covers the bottom
-  const { cows, today, reload } = useCows();
+  const { cows, left, herd, today, reload } = useCows();
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
   const [adding, setAdding] = useState(false);
@@ -35,15 +35,16 @@ export default function CowsScreen() {
     router.setParams({ filter: undefined });
   }, [filterParam, router]);
 
-  const counts = useMemo(() => (cows ? herdCounts(cows) : null), [cows]);
+  // Counts leave out the animals that have left; the "Left" chip counts the archive.
+  const counts = useMemo(() => (herd ? herdCounts(herd) : null), [herd]);
 
   // Filter first, then match the typed digits anywhere in the ear tag.
   const visible = useMemo(
     () =>
-      (cows ?? []).filter(
+      (herd ?? []).filter(
         (c) => matchesFilter(c, filter) && String(c.earTag).includes(search),
       ),
-    [cows, filter, search],
+    [herd, filter, search],
   );
 
   return (
@@ -116,7 +117,8 @@ export default function CowsScreen() {
           ListEmptyComponent={
             cows ? (
               <Text style={styles.empty}>
-                {cows.length === 0 ? t.cows.emptyHerd : t.cows.emptyFiltered}
+                {filter === 'left' && left.length === 0 ? t.cows.emptyLeft
+                  : cows.length === 0 && filter !== 'left' ? t.cows.emptyHerd : t.cows.emptyFiltered}
               </Text>
             ) : (
               <Text style={styles.empty}>{t.common.loading}</Text>

@@ -135,6 +135,14 @@ export const MIGRATIONS: string[] = [
 
   DROP TABLE payments;
   `,
+
+  // Version 5: animals that have left the herd (sold, died, other) are kept,
+  // not deleted, so their history and their calves' "mother" link survive.
+  // Both columns are null while the animal is in the herd.
+  `
+  ALTER TABLE cows ADD COLUMN left_on TEXT;
+  ALTER TABLE cows ADD COLUMN left_reason TEXT CHECK (left_reason IN ('sold', 'died', 'other'));
+  `,
 ];
 
 // What the settings row holds on a fresh install (migrations 2 and 3). Used

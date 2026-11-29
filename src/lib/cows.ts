@@ -2,7 +2,7 @@
 // No UI and no database here, so the logic is easy to read and to test.
 // Derived values (pregnant, in withdrawal, ...) are computed, never stored.
 
-import type { Breed, CowStatus, Method } from '../db/types';
+import type { Breed, CowStatus, LeftReason, Method } from '../db/types';
 import { daysBetween, monthsBetween } from './dates';
 
 export type BreedingEvent = {
@@ -27,6 +27,8 @@ export type CowData = {
   motherEarTag: number | null;
   status: CowStatus;
   calvingCount: number;
+  leftOn: string | null; // set when the animal has left the herd
+  leftReason: LeftReason | null;
   breeding: BreedingEvent[];
   calvings: string[]; // dates
   heats: string[]; // dates
@@ -42,6 +44,7 @@ export type Pregnancy = {
 
 // The one-line note under a cow in the list. First matching rule wins.
 export type Note =
+  | { kind: 'left'; reason: LeftReason | null; on: string }
   | { kind: 'withdrawal'; until: string }
   | { kind: 'heat' }
   | { kind: 'calvingSoon'; days: number } // due in 30 days or less (also overdue)
@@ -87,7 +90,8 @@ export function deriveCow(cow: CowData, today: string): CowView {
   const days = pregnancy?.daysToCalving ?? null;
 
   let note: Note;
-  if (withdrawalEndsOn) note = { kind: 'withdrawal', until: withdrawalEndsOn };
+  if (cow.leftOn) note = { kind: 'left', reason: cow.leftReason, on: cow.leftOn };
+  else if (withdrawalEndsOn) note = { kind: 'withdrawal', until: withdrawalEndsOn };
   else if (heatToday) note = { kind: 'heat' };
   else if (pregnancy && days !== null && days <= 30) note = { kind: 'calvingSoon', days };
   else if (pregnancy) note = { kind: 'pregnant', dueOn: pregnancy.dueOn };
@@ -96,8 +100,10 @@ export function deriveCow(cow: CowData, today: string): CowView {
   else note = { kind: 'notPregnant' };
 
   // Sort groups: due within 7 days, withdrawal, heat, due within 30 days, everyone else.
+  // An animal that has left is never urgent.
   let sortGroup = 4;
-  if (days !== null && days <= 7) sortGroup = 0;
+  if (cow.leftOn) sortGroup = 4;
+  else if (days !== null && days <= 7) sortGroup = 0;
   else if (withdrawalEndsOn) sortGroup = 1;
   else if (heatToday) sortGroup = 2;
   else if (days !== null && days <= 30) sortGroup = 3;
@@ -123,15 +129,21 @@ export function ageOf(cow: CowData, today: string): { unit: 'months' | 'years'; 
     : { unit: 'years', n: Math.floor(months / 12) };
 }
 
-export type Filter = 'all' | 'milking' | 'dry' | 'pregnant' | 'young';
+export type Filter = 'all' | 'milking' | 'dry' | 'pregnant' | 'young' | 'left';
+
+export const hasLeft = (cow: CowData) => cow.leftOn !== null;
 
 export function matchesFilter(cow: CowView, filter: Filter): boolean {
+  if (filter === 'left') return hasLeft(cow);
+  if (hasLeft(cow)) return false; // animals that left only appear under "Left"
   if (filter === 'all') return true;
   if (filter === 'pregnant') return cow.pregnancy !== null; // regardless of milking/dry
   return cow.status === filter;
 }
 
-export function herdCounts(cows: CowView[]) {
+// Counts the animals in the herd. Animals that have left are not counted.
+export function herdCounts(allCows: CowView[]) {
+  const cows = allCows.filter((c) => !hasLeft(c));
   return {
     all: cows.length,
     milking: cows.filter((c) => c.status === 'milking').length,
@@ -139,6 +151,7 @@ export function herdCounts(cows: CowView[]) {
     pregnant: cows.filter((c) => c.pregnancy !== null).length,
     young: cows.filter((c) => c.status === 'young').length,
     breeds: new Set(cows.map((c) => c.breed)).size,
+    left: allCows.length - cows.length,
   };
 }
 
@@ -154,13 +167,16 @@ export type HistoryEvent =
   | { kind: 'calved'; date: string; number: number }
   | { kind: 'born'; date: string; motherEarTag: number | null }
   | { kind: 'treated'; date: string; reason: string }
-  | { kind: 'heat'; date: string };
+  | { kind: 'heat'; date: string }
+  | { kind: 'left'; date: string; reason: LeftReason | null };
 
 export function historyOf(cow: CowData, limit = 3): HistoryEvent[] {
   const events: HistoryEvent[] = [];
   for (const b of cow.breeding) events.push({ kind: 'service', date: b.date, method: b.method });
   for (const t of cow.treatments) events.push({ kind: 'treated', date: t.date, reason: t.reason });
   for (const date of cow.heats) events.push({ kind: 'heat', date });
+
+  if (cow.leftOn) events.push({ kind: 'left', date: cow.leftOn, reason: cow.leftReason });
 
   // Calving number: the newest calving is no. calving_count, older ones count down.
   const calvingsNewestFirst = [...cow.calvings].sort((a, b) => b.localeCompare(a));

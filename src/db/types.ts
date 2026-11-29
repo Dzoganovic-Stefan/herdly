@@ -13,4 +13,5 @@ export interface Db {
 // Row shapes (one per table), matching the schema.
 export type Breed = 'Simmental' | 'Holstein';
 export type CowStatus = 'milking' | 'dry' | 'young';
+export type LeftReason = 'sold' | 'died' | 'other';
 export type Method = 'ai' | 'bull';

@@ -145,10 +145,10 @@ async function main() {
   const nov2 = pastPeriods(data.entries, data.periods, periodOf(afterDec), 0.5)[1];
   check('payment against an old period uses its own due amount', [nov2.account.dueEur, nov2.account.remainingEur], [168, 68]);
 
-  // ---- Migrating an old database: payments rows become periods + received payments ----
+  // ---- Migrating a version 3 database: payments rows become periods + received payments ----
   const old = openTestDb();
-  for (let i = 0; i < MIGRATIONS.length - 1; i++) old.raw.exec(MIGRATIONS[i]);
-  old.raw.exec('PRAGMA user_version = ' + (MIGRATIONS.length - 1));
+  for (let i = 0; i < 3; i++) old.raw.exec(MIGRATIONS[i]);
+  old.raw.exec('PRAGMA user_version = 3');
   old.raw.exec("INSERT INTO payments (period_start, period_end, litres, amount_eur, paid_on) VALUES ('2026-10-16', '2026-10-31', 6021, 2528.82, '2026-11-02')");
   old.raw.exec("INSERT INTO payments (period_start, period_end, litres, amount_eur, paid_on) VALUES ('2026-10-01', '2026-10-15', 5610, 2356.2, '2026-10-17')");
   await migrate(old);

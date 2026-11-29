@@ -13,6 +13,8 @@ All data lives in a local SQLite database on the phone. Dates are stored as ISO 
   - `status`: `milking`, `dry` or `young`
   - `group_name` (nullable, for "which herd is this cow in", not shown in v4 yet)
   - `calving_count`
+  - `left_on` (date, nullable) and `left_reason` (`sold`, `died` or `other`, nullable): set by "Remove from herd". Both null = in the herd. A cow is never deleted: the row, its events and the calves' `mother_ear_tag` stay. Added in migration 5.
+  - `ear_tag` is unique across ALL rows, including animals that have left: ear tags are not reused on a real farm. Changing an ear tag also moves `mother_ear_tag` of her calves to the new tag (one transaction).
 - `breeding_events`: `cow_id`, `date`, `method` (`ai` or `bull`), `expected_calving_date` (= date + 283 days), `confirmed_pregnant` (boolean)
 - `calvings`: `cow_id`, `date`
 - `heat_events`: `cow_id`, `date`
@@ -25,6 +27,7 @@ All data lives in a local SQLite database on the phone. Dates are stored as ISO 
 
 - Period account, from `milk_periods` + `payments_received`: paid = sum of the received payments; remaining = due - paid (never below 0); surplus = paid - due when positive. State: **unpaid** (paid is 0), **partial** (0 < paid < due), **paid in full** (paid >= due; an overpayment counts as settled and the surplus is shown as a note). Compared in whole cents so rounding never decides the state.
 - Pregnant: a breeding event with `confirmed_pregnant` and no calving after it. Recording a calving (`addCalving`) inserts the `calvings` row, adds 1 to `calving_count` and sets `status` to `milking`, all in one transaction.
+- In the herd: `left_on` is null. Lists, filter counts, Home tiles and the attention list use only these. Animals that have left appear only under the Cows filter "Left".
 - Offspring: the animals whose `mother_ear_tag` equals this cow's ear tag (computed in memory from the loaded herd, not stored).
 - Days to calving: `expected_calving_date` minus today.
 - In withdrawal: any treatment with `withdrawal_ends_on` greater than or equal to today.

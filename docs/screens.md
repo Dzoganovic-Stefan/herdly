@@ -29,7 +29,7 @@ Top to bottom:
 
 - Header: title "Cows", summary line "46 cows · 35 milking · 2 breeds" (computed). Round primary "+" button on the right (add a cow, label "Add a cow").
 - Search field, numeric keyboard, placeholder "Search by ear tag, e.g. 1042". Only digits are accepted.
-- Filter chips with counts: All, Milking, Dry, Pregnant, Young. One selected at a time (default All). Pregnant counts cows regardless of milking/dry status.
+- Filter chips with counts: All, Milking, Dry, Pregnant, Young, Left. One selected at a time (default All). Pregnant counts cows regardless of milking/dry status. All, the other counts, the herd tiles on Home and the attention list leave out animals that have left. **Left** is the archive: sold, died or other, with the date. Its rows show "Left the herd · Sold 8 Nov" and a badge with the reason, and open like any cow.
 - Scrollable list card. Each row: ear tag chip (`#1042`), then "Breed · age" (e.g. "Simmental · 4 years" or "5 months" for young), then a colored note line, then a status badge (Milking green, Dry neutral, Young amber) and a chevron.
 - Empty state text: "No cow with that tag in this group."
 
@@ -37,6 +37,7 @@ Note line rules (first match wins) and tag chip colors:
 
 | Condition | Note text | Colors |
 |---|---|---|
+| has left the herd | "Left the herd · {reason} {date}" | neutral |
 | in milk withdrawal | "Milk out of tank until {date}" | red |
 | heat expected today | "Heat expected today" | amber |
 | pregnant and due in 30 days or less | "Calving in {n} days" | blue |
@@ -54,6 +55,7 @@ Tapping a row opens the cow detail (replaces the list; back button returns to th
 - Back pill "All cows".
 - Big "Ear tag" label and `#1042` (Fraunces 40), status badge on the right.
 - Info tiles: Breed, Age, and Calvings (not shown for young animals, who have none).
+- **Left the herd**: an animal that has left shows a banner "Left the herd" with the date and reason, no Breeding or Health card, and only the "Edit cow" button. Its history stays, with "Left the herd (sold)" on top. A calf whose mother has left still shows "Mother #1011"; the mother's chip opens her detail, with "Left the herd" next to it.
 - **Family card**: shown when the animal has a mother ear tag, is young, or has calves. Row "Mother": her ear tag as a tappable chip (plain number if she is not in the app, "—" if unknown). Row "Calves": the animals whose `mother_ear_tag` is this cow, as tappable chips (looked up in the loaded herd). A cow born on the farm keeps showing her mother for life, whatever her status. Tapping a chip opens that animal.
 - **Breeding card**:
   - Pregnant: dark hero card. Title "Pregnant · insemination (AI)" or "Pregnant · bull"; line "Served {date} · due {date}"; big countdown number with "days to calving" on the right. Due date = service date + 283 days.
@@ -66,6 +68,8 @@ Tapping a row opens the cow detail (replaces the list; back button returns to th
   - Heat or service: date, method (AI or bull). Saving a service sets pregnancy with expected calving date +283 days.
   - Add treatment: date, what for, withdrawal end date (optional).
   - Record calving: date (default today, not before the day after the service). Saving ends the pregnancy (she reads "Not pregnant", leaves the Home attention list), adds 1 to calvings, sets her status to milking (also for a young animal) and adds "Calved, calving no. N" to History. Then the **calf form** opens: ear tag, breed (mother's), birth date (the calving date), mother = the cow that calved, status young, calvings 0. The ear tag is often unknown, so "Not now" skips it and the calf can be added later with "Add a cow".
+  - Edit cow: the same form as "Add a cow" (ear tag, breed, birth date, mother, group, calvings), filled in. The mother field is always there, because a cow born on the farm keeps her mother. The ear tag must be unique, also against animals that have left ("This ear tag belonged to an animal that has left the herd. Ear tags are not reused."). Changing the ear tag moves her calves to the new tag.
+  - Remove from herd: reason (sold / died / other) and date (default today, not before her birth). She is archived, not deleted.
   - Dry off / Back to milking change only the status. Real cycle: served -> pregnant -> dry (about two months before calving) -> calved -> milking.
 
 ## 3. Milk

@@ -4,7 +4,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import type { BreedingEvent, CowData, Treatment } from '../lib/cows';
 import { addDays } from '../lib/dates';
-import type { Breed, CowStatus, Method } from './types';
+import type { Breed, CowStatus, LeftReason, Method } from './types';
 
 const PREGNANCY_DAYS = 283;
 
@@ -16,8 +16,12 @@ type CowRow = {
   mother_ear_tag: number | null;
   status: CowStatus;
   calving_count: number;
+  left_on: string | null;
+  left_reason: LeftReason | null;
 };
 
+// Loads every animal, including the ones that have left (they are archived,
+// not deleted). Screens split them with hasLeft().
 // Loads the whole herd with every event attached. With 20-70 cows this is a
 // handful of small queries, and it keeps the rules in plain TypeScript.
 export async function loadCows(db: SQLiteDatabase): Promise<CowData[]> {
@@ -54,6 +58,8 @@ export async function loadCows(db: SQLiteDatabase): Promise<CowData[]> {
     motherEarTag: c.mother_ear_tag,
     status: c.status,
     calvingCount: c.calving_count,
+    leftOn: c.left_on,
+    leftReason: c.left_reason,
     breeding: (breedingBy.get(c.id) ?? []).map((b): BreedingEvent => ({
       date: b.date,
       method: b.method,
@@ -70,9 +76,17 @@ export async function loadCows(db: SQLiteDatabase): Promise<CowData[]> {
   }));
 }
 
-export async function earTagExists(db: SQLiteDatabase, earTag: number): Promise<boolean> {
-  const row = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM cows WHERE ear_tag = ?', earTag);
-  return (row?.n ?? 0) > 0;
+// Ear tags are never reused, so the check covers animals that have left too.
+// `exceptCowId` lets a cow keep her own tag while she is being edited.
+// Returns null when the tag is free.
+export async function earTagProblem(
+  db: SQLiteDatabase, earTag: number, exceptCowId: number | null = null,
+): Promise<'taken' | 'left' | null> {
+  const row = await db.getFirstAsync<{ id: number; left_on: string | null }>(
+    'SELECT id, left_on FROM cows WHERE ear_tag = ?', earTag,
+  );
+  if (!row || row.id === exceptCowId) return null;
+  return row.left_on ? 'left' : 'taken';
 }
 
 export type NewCow = {
@@ -89,6 +103,29 @@ export async function addCow(db: SQLiteDatabase, cow: NewCow): Promise<void> {
     'INSERT INTO cows (ear_tag, breed, birth_date, mother_ear_tag, status, calving_count) VALUES (?, ?, ?, ?, ?, ?)',
     cow.earTag, cow.breed, cow.birthDate, cow.motherEarTag, cow.status, cow.calvingCount,
   );
+}
+
+// Saves the edit form. If the ear tag changed, the calves that point to her
+// by the old tag are moved to the new one in the same transaction, so nobody
+// loses their mother.
+export async function updateCow(db: SQLiteDatabase, cowId: number, cow: NewCow): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    const old = await db.getFirstAsync<{ ear_tag: number }>('SELECT ear_tag FROM cows WHERE id = ?', cowId);
+    await db.runAsync(
+      'UPDATE cows SET ear_tag = ?, breed = ?, birth_date = ?, mother_ear_tag = ?, status = ?, calving_count = ? WHERE id = ?',
+      cow.earTag, cow.breed, cow.birthDate, cow.motherEarTag, cow.status, cow.calvingCount, cowId,
+    );
+    if (old && old.ear_tag !== cow.earTag) {
+      await db.runAsync('UPDATE cows SET mother_ear_tag = ? WHERE mother_ear_tag = ?', cow.earTag, old.ear_tag);
+    }
+  });
+}
+
+// "Remove from herd": the row stays (history, calves' mother link), only marked.
+export async function removeFromHerd(
+  db: SQLiteDatabase, cowId: number, date: string, reason: LeftReason,
+): Promise<void> {
+  await db.runAsync('UPDATE cows SET left_on = ?, left_reason = ? WHERE id = ?', date, reason, cowId);
 }
 
 export async function addHeat(db: SQLiteDatabase, cowId: number, date: string): Promise<void> {

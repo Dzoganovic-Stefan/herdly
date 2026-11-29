@@ -1,7 +1,7 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { addCow, earTagExists } from '../../db/queries';
+import { addCow, earTagProblem } from '../../db/queries';
 import type { Breed } from '../../db/types';
 import { t } from '../../i18n';
 import { colors, fonts, status as statusColors } from '../../theme';
@@ -42,8 +42,9 @@ export function CalfSheet({
     if (!earTag || !Number.isInteger(tag) || tag <= 0) return setError(t.addCowForm.errorTag);
     setSaving(true);
     try {
-      if (await earTagExists(db, tag)) {
-        setError(t.addCowForm.errorTagTaken);
+      const problem = await earTagProblem(db, tag);
+      if (problem) {
+        setError(problem === 'left' ? t.addCowForm.errorTagLeft : t.addCowForm.errorTagTaken);
         return;
       }
       await addCow(db, {

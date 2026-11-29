@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { t } from '../../i18n';
-import { ageText, noteText, noteTone, statusText, statusTone } from '../../lib/cowText';
+import { ageText, leftReasonText, noteText, noteTone, statusText, statusTone } from '../../lib/cowText';
 import type { CowView } from '../../lib/cows';
 import { colors, fonts, fontSizes, status } from '../../theme';
 import { Badge } from '../Badge';
@@ -30,7 +30,11 @@ export function CowRow({
           {note}
         </Text>
       </View>
-      <Badge label={statusText(cow.status)} tone={statusTone(cow.status)} />
+      {/* An animal that has left shows why, instead of its old group. */}
+      <Badge
+        label={cow.leftOn ? leftReasonText(cow.leftReason) : statusText(cow.status)}
+        tone={cow.leftOn ? 'neutral' : statusTone(cow.status)}
+      />
       <Icon name="chevron" color={colors.muted} size={20} />
     </Pressable>
   );
