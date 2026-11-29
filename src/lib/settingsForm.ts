@@ -22,5 +22,7 @@ export function parsePeriodDays(text: string): number | null {
 // Farm and dairy names: not empty, at most 60 characters.
 export function parseName(text: string): string | null {
   const clean = text.trim();
-  return clean.length >= 1 && clean.length <= 60 ? clean : null;
+  // [...clean] counts whole characters: an emoji is one, not two.
+  const length = [...clean].length;
+  return length >= 1 && length <= 60 ? clean : null;
 }
