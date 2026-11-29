@@ -8,6 +8,7 @@ import { BreedingCard, HealthCard } from '../../../components/cows/DetailCards';
 import { ServiceSheet } from '../../../components/cows/ServiceSheet';
 import { TreatmentSheet } from '../../../components/cows/TreatmentSheet';
 import { Icon } from '../../../components/Icon';
+import { useTabBarSpace } from '../../../hooks/useTabBarSpace';
 import { useCows } from '../../../hooks/useCows';
 import { t } from '../../../i18n/en';
 import { ageText, historyText, statusText, statusTone } from '../../../lib/cowText';
@@ -17,6 +18,7 @@ import { colors, fonts, fontSizes, layout } from '../../../theme';
 
 export default function CowDetailScreen() {
   const router = useRouter();
+  const tabBarSpace = useTabBarSpace(); // the floating tab bar covers the bottom
   const { tag } = useLocalSearchParams<{ tag: string }>();
   const { cows, today, reload } = useCows();
   const [serviceOpen, setServiceOpen] = useState(false);
@@ -49,7 +51,7 @@ export default function CowDetailScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}>
         {back}
 
         <View style={styles.titleRow}>
@@ -123,7 +125,7 @@ function InfoTile({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: layout.screenPadding, paddingBottom: 32, gap: 14 },
+  content: { padding: layout.screenPadding, gap: 14 },
   backButton: {
     alignSelf: 'flex-start',
     height: layout.minTouch,

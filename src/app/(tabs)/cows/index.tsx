@@ -6,6 +6,7 @@ import { ChoiceChip } from '../../../components/ChoiceChip';
 import { AddCowSheet } from '../../../components/cows/AddCowSheet';
 import { CowRow } from '../../../components/cows/CowRow';
 import { Icon } from '../../../components/Icon';
+import { useTabBarSpace } from '../../../hooks/useTabBarSpace';
 import { useCows } from '../../../hooks/useCows';
 import { t } from '../../../i18n/en';
 import { herdCounts, matchesFilter, type Filter } from '../../../lib/cows';
@@ -15,6 +16,7 @@ const FILTERS: Filter[] = ['all', 'milking', 'dry', 'pregnant', 'young'];
 
 export default function CowsScreen() {
   const router = useRouter();
+  const tabBarSpace = useTabBarSpace(); // the floating tab bar covers the bottom
   const { cows, today, reload } = useCows();
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
@@ -83,7 +85,8 @@ export default function CowsScreen() {
         ))}
       </ScrollView>
 
-      <View style={styles.listCard}>
+      {/* The card ends above the floating tab bar, so the last row can always be reached. */}
+      <View style={[styles.listCard, { marginBottom: tabBarSpace }]}>
         <FlatList
           data={visible}
           keyExtractor={(c) => String(c.id)}
@@ -149,7 +152,6 @@ const styles = StyleSheet.create({
   listCard: {
     flex: 1,
     marginTop: 12,
-    marginBottom: 12,
     backgroundColor: colors.card,
     borderRadius: layout.cardRadius,
     borderWidth: 1,

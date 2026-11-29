@@ -8,6 +8,7 @@ import { PaymentsList } from '../../components/milk/PaymentsList';
 import { PeriodHero } from '../../components/milk/PeriodHero';
 import { TankCard } from '../../components/milk/TankCard';
 import { saveMilkEntry } from '../../db/milkQueries';
+import { useTabBarSpace } from '../../hooks/useTabBarSpace';
 import { useMilk } from '../../hooks/useMilk';
 import { t } from '../../i18n/en';
 import type { PastPeriod } from '../../lib/milk';
@@ -15,6 +16,7 @@ import { colors, fonts, fontSizes, layout } from '../../theme';
 
 export default function MilkScreen() {
   const db = useSQLiteContext();
+  const tabBarSpace = useTabBarSpace(); // the floating tab bar covers the bottom
   const { view, today, reload } = useMilk();
   const [editingPayment, setEditingPayment] = useState<PastPeriod | null>(null);
 
@@ -25,7 +27,10 @@ export default function MilkScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}
+        keyboardShouldPersistTaps="handled"
+      >
         <View>
           <Text style={styles.title} accessibilityRole="header">{t.milk.title}</Text>
           {view && (
@@ -69,7 +74,7 @@ export default function MilkScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: layout.screenPadding, paddingBottom: 32, gap: 16 },
+  content: { padding: layout.screenPadding, gap: 16 },
   title: { fontFamily: fonts.heading, fontSize: fontSizes.screenTitle, color: colors.heading },
   subtitle: { fontFamily: fonts.bodyMedium, fontSize: fontSizes.body, color: colors.muted, marginTop: 2 },
   loading: { fontFamily: fonts.bodyMedium, fontSize: fontSizes.body, color: colors.muted },

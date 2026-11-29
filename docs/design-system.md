@@ -1,6 +1,6 @@
 # Design system (from the v4 mockups)
 
-Mockup canvas: 390 x 844 px phone screen. Content padding 20 px left and right, 20 px top. Bottom tab bar is 76 px tall.
+Mockup canvas: 390 x 844 px phone screen. Content padding 20 px left and right, 20 px top. The bottom tab bar floats (see below).
 
 ## Fonts
 
@@ -56,7 +56,7 @@ Danger card variant (cow health): background #FBEEEA, border #F1C9BE.
 
 ## Components
 
-- **Bottom tab bar**: 4 equal tabs (Home, Cows, Milk, Settings), icon 22 px + 12 px label below it. The whole slot is the touch area. Active tab: a pill (60 x 34, fully round ends) filled `chipFill` around the icon only, icon and label in `primary`. Inactive: no pill, icon and label in `muted`. Labels never scale with the phone font setting, so "Settings" stays on one line.
+- **Bottom tab bar**: floating, fully rounded, icons only (no visible labels). 4 equal slots (Home, Cows, Milk, Settings). Bar is 64 px tall (radius 32), `card` fill with a 1 px `card-border`, 16 px from the left and right edges, and above the bottom safe-area inset (at least 12 px from the screen bottom). A soft shadow (ink, 12% opacity, 4 px down, 12 px blur, elevation 8 on Android) makes it read as floating, because card and background colours are close. Active tab: a 60 x 36 pill (fully round) filled `chip-fill` around a 24 px icon in `primary`. Inactive: no pill, icon in `muted`. The whole slot is the touch target (at least 44 px). Every tab has an accessibility label from `t.tabs.*` so screen readers still announce it. The bar sits on top of the screens and reserves no space, so every screen adds `useTabBarSpace()` (bar height + bottom gap + 16 px) as bottom padding; sheets are full-screen modals and cover the bar.
 - **Hero card** (dark brown): small uppercase label, big number, supporting line, optional right-side stat.
 - **Stat tile**: card with big number (22, weight 800) and 12 px label. 4 across with 8 px gap.
 - **List row**: min height 62-66, tag chip left, two text lines in the middle, badge and chevron on the right, 1 px divider between rows.

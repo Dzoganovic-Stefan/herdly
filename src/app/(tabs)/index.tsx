@@ -5,6 +5,7 @@ import { AttentionList } from '../../components/home/AttentionList';
 import { HerdTiles } from '../../components/home/HerdTiles';
 import { HomeMilkCard } from '../../components/home/HomeMilkCard';
 import { Icon } from '../../components/Icon';
+import { useTabBarSpace } from '../../hooks/useTabBarSpace';
 import { useCows } from '../../hooks/useCows';
 import { useMilk } from '../../hooks/useMilk';
 import { t } from '../../i18n/en';
@@ -18,6 +19,7 @@ import { colors, fonts, fontSizes, layout, status } from '../../theme';
 // The static weather card from the mockup is left out until real weather exists.
 export default function HomeScreen() {
   const { cows, today } = useCows();
+  const tabBarSpace = useTabBarSpace(); // the floating tab bar covers the bottom
   const { view } = useMilk();
 
   const counts = useMemo(() => (cows ? herdCounts(cows) : null), [cows]);
@@ -25,7 +27,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}>
         <View style={styles.header}>
           <View style={styles.flex}>
             <Text style={styles.title} accessibilityRole="header">{t.home.greeting}</Text>
@@ -55,7 +57,7 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: layout.screenPadding, paddingBottom: 32, gap: 16 },
+  content: { padding: layout.screenPadding, gap: 16 },
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   title: { fontFamily: fonts.heading, fontSize: fontSizes.screenTitle, color: colors.heading },

@@ -5,6 +5,7 @@ import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, Te
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../components/Button';
 import { Field, inputStyle } from '../../components/Sheet';
+import { useTabBarSpace } from '../../hooks/useTabBarSpace';
 import { loadSettings, saveSettings } from '../../db/settingsQueries';
 import { resetSampleData, wipeAllData } from '../../db/seed';
 import { t } from '../../i18n/en';
@@ -18,6 +19,7 @@ type Errors = Partial<Record<keyof Form, string>>;
 
 export default function SettingsScreen() {
   const db = useSQLiteContext();
+  const tabBarSpace = useTabBarSpace(); // the floating tab bar covers the bottom
   const [form, setForm] = useState<Form | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [saved, setSaved] = useState(false);
@@ -91,7 +93,10 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[styles.content, { paddingBottom: tabBarSpace }]}
+          keyboardShouldPersistTaps="handled"
+        >
           <View>
             <Text style={styles.title} accessibilityRole="header">{t.settings.title}</Text>
             <Text style={styles.subtitle}>{t.settings.subtitle}</Text>
@@ -182,7 +187,7 @@ function FormField({ label, error, children }: { label: string; error?: string; 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  content: { padding: layout.screenPadding, paddingBottom: 32, gap: 16 },
+  content: { padding: layout.screenPadding, gap: 16 },
   title: { fontFamily: fonts.heading, fontSize: fontSizes.screenTitle, color: colors.heading },
   subtitle: { fontFamily: fonts.bodyMedium, fontSize: fontSizes.body, color: colors.muted, marginTop: 2 },
   fieldWrap: { gap: 6 },

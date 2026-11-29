@@ -61,7 +61,13 @@ export const fontSizes = {
 // Spacing and shape.
 export const layout = {
   screenPadding: 20,
-  tabBarHeight: 76,
+  // Floating tab bar (see src/app/(tabs)/_layout.tsx)
+  tabBarHeight: 64, // radius is half of this
+  tabBarSideMargin: 16, // gap to the left and right screen edges
+  tabBarMinBottom: 12, // gap below the bar when the phone has no bottom inset
+  tabBarBreathing: 16, // extra space kept free above the bar in every screen
+  tabPillWidth: 60,
+  tabPillHeight: 36,
   minTouch: 44, // minimum touch target
   cardRadius: 20, // mockups use 18-22
   pillHeight: 50,
