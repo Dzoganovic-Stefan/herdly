@@ -216,6 +216,15 @@ export const en = {
           ? `Litres collected each day from ${from} to ${to} ${month}. No days logged yet.`
           : `Litres collected each day from ${from} to ${to} ${month}. ${logged} ${logged === 1 ? 'day' : 'days'} logged, average ${average} litres.`,
     },
+    breakdown: {
+      title: 'Day by day',
+      total: 'Total',
+      headerLabel: (litres: string, _litresCount: number, money: string) =>
+        `Day by day, total ${litres} litres, ${money}. Tap to show or hide the days.`,
+      rowLabel: (date: string, litres: string, _litresCount: number, money: string) =>
+        `${date}, ${litres} litres, ${money}`,
+      rowEmpty: (date: string) => `${date}, not logged`,
+    },
     payments: {
       title: 'Payments',
       paid: (date: string) => `Paid ${date}`,

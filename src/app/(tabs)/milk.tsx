@@ -2,6 +2,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { DailyBreakdown } from '../../components/milk/DailyBreakdown';
 import { LitresChart } from '../../components/milk/LitresChart';
 import { PaymentSheet } from '../../components/milk/PaymentSheet';
 import { PaymentsList } from '../../components/milk/PaymentsList';
@@ -56,6 +57,14 @@ export default function MilkScreen() {
             />
 
             <LitresChart summary={view.summary} today={today} />
+
+            {/* Collapsed by default so the screen does not grow by 15 rows. */}
+            <DailyBreakdown
+              days={view.summary.days}
+              litresByDate={view.summary.litresByDate}
+              price={view.settings.pricePerLitreEur}
+              today={today}
+            />
 
             <Text style={styles.sectionTitle} accessibilityRole="header">{t.milk.payments.title}</Text>
             <PaymentsList periods={view.past} today={today} onPress={setEditingPayment} />

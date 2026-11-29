@@ -73,6 +73,7 @@ Tapping a row opens the cow detail (replaces the list; back button returns to th
   - Button: "Save today's tank"; after saving it reads "Update today's tank".
   - Allow typing an exact value too (tap the number), the stepper alone is slow for big corrections.
 - **Litres per day chart**: title and "average {n} L a day". 15 columns for the 15 days of the period (see design system for bar styles). Provide an accessible text description (e.g. "Litres collected each day from 1 to 15 November. 8 days logged, average 379 litres.").
+- **Day by day** (under the chart, collapsed): a card whose header shows the title and the period totals ("3,032 L · €1,273"); tap it to open one row per day of the period with the date, the litres logged and what they are worth at the price. Days with no entry show a dash (not 0) and are not counted. A total row closes the list (total litres and total litres x price). The same component is used on the period detail screen for a past period.
 - **Payments**: list of past periods. Each row: "16-31 Oct · 6,021 L", "Paid 2 Nov", amount on the right in green ("€2,528.82"). Past periods are computed from milk entries and price, with the actual paid amount editable.
 
 ## 4. Settings

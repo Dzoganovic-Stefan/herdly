@@ -225,6 +225,15 @@ export const me: Strings = {
           ? `Litara prikupljeno svakog dana od ${from}. do ${to}. ${month}. Još nijedan dan nije upisan.`
           : `Litara prikupljeno svakog dana od ${from}. do ${to}. ${month}. Upisano ${days(logged)}, prosjek ${average} ${litres(average)}.`,
     },
+    breakdown: {
+      title: 'Po danima',
+      total: 'Ukupno',
+      headerLabel: (litresText, litresCount, money) =>
+        `Po danima, ukupno ${litresText} ${litres(litresCount)}, ${money}. Dodirnite da prikažete ili sakrijete dane.`,
+      rowLabel: (date, litresText, litresCount, money) =>
+        `${date}, ${litresText} ${litres(litresCount)}, ${money}`,
+      rowEmpty: (date) => `${date}, nije upisano`,
+    },
     payments: {
       title: 'Isplate',
       paid: (date) => `Isplaćeno ${date}`,
