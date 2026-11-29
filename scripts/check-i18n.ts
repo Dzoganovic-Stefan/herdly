@@ -3,7 +3,9 @@
 // keys, that nothing is empty, and that the plural and format rules work.
 
 import { dictionaries, plural, setLanguage } from '../src/i18n';
-import { formatDay, formatDayWithWeekday, formatEuro, formatHomeDate, formatNumber, formatPeriod } from '../src/lib/format';
+import {
+  formatDay, formatDayWithWeekday, formatEuro, formatHomeDate, formatInputNumber, formatNumber, formatPeriod,
+} from '../src/lib/format';
 
 let failures = 0;
 function check(name: string, actual: unknown, expected: unknown) {
@@ -90,6 +92,7 @@ setLanguage('me');
 check('me: 3032 -> 3.032', formatNumber(3032), '3.032');
 check('me: 2528.82 EUR -> 2.528,82 €', formatEuro(2528.82), '2.528,82 €');
 check('me: about 1273 EUR -> 1.273 €', formatEuro(1273.44, 0), '1.273 €');
+check('me: input 0,42 and 2528,82', [formatInputNumber(0.42), formatInputNumber(2528.82, 2), formatInputNumber(1)], ['0,42', '2528,82', '1']);
 check('me: 9. nov', formatDay('2026-11-09', '2026-11-09'), '9. nov');
 check('me: year shown for another year', formatDay('2027-01-03', '2026-11-09'), '3. jan 2027');
 check('me: pon, 9. nov', formatHomeDate('2026-11-09'), 'pon, 9. nov');
@@ -98,6 +101,7 @@ check('me: 1-15. nov', formatPeriod({ start: '2026-11-01', end: '2026-11-15' }),
 
 // ---- English must keep working ----
 setLanguage('en');
+check('en: input 0.42 and 2528.82', [formatInputNumber(0.42), formatInputNumber(2528.8, 2)], ['0.42', '2528.80']);
 check('en: 3032 -> 3,032', formatNumber(3032), '3,032');
 check('en: €2,528.82', formatEuro(2528.82), '€2,528.82');
 check(

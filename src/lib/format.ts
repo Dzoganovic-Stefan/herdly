@@ -44,3 +44,11 @@ export function formatNumber(value: number, decimals = 0): string {
 export function formatEuro(value: number, decimals = 2): string {
   return t.numbers.euro(formatNumber(value, decimals));
 }
+
+// A number as it is typed into an input field: the active language's decimal
+// separator, no thousands separator ("0,42" or "2528,82" in Montenegrin).
+// Pass `decimals` for a fixed count (money); leave it out to keep the number as is.
+export function formatInputNumber(value: number, decimals?: number): string {
+  const text = decimals === undefined ? String(value) : value.toFixed(decimals);
+  return text.replace('.', t.numbers.decimalSeparator);
+}

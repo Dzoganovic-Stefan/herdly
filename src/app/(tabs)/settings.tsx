@@ -10,6 +10,7 @@ import { ChoiceChip } from '../../components/ChoiceChip';
 import { loadSettings, saveLanguage, saveSettings } from '../../db/settingsQueries';
 import { resetSampleData, wipeAllData } from '../../db/seed';
 import { LANGUAGES, setLanguage, t, useLanguage, type Language } from '../../i18n';
+import { formatInputNumber } from '../../lib/format';
 import { parseName, parsePeriodDays, parsePrice } from '../../lib/settingsForm';
 import { colors, fonts, fontSizes, layout, status } from '../../theme';
 
@@ -32,7 +33,7 @@ export default function SettingsScreen() {
     setForm({
       farmName: s.farmName,
       dairyName: s.dairyName,
-      price: String(s.pricePerLitreEur),
+      price: formatInputNumber(s.pricePerLitreEur),
       periodDays: String(s.paymentPeriodDays),
     });
     setErrors({});
@@ -56,6 +57,11 @@ export default function SettingsScreen() {
   async function chooseLanguage(next: Language) {
     await saveLanguage(db, next);
     setLanguage(next);
+    // Show a price that is already typed with the new language's decimal separator.
+    setForm((f) => {
+      const price = f ? parsePrice(f.price) : null;
+      return f && price !== null ? { ...f, price: formatInputNumber(price) } : f;
+    });
     setErrors({});
     setSaved(false);
   }

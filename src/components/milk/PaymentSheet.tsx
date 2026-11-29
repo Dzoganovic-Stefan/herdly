@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput } from 'react-native';
 import { savePayment } from '../../db/milkQueries';
 import { t } from '../../i18n';
-import { formatEuro, formatNumber, formatPeriod } from '../../lib/format';
+import { formatEuro, formatInputNumber, formatNumber, formatPeriod } from '../../lib/format';
 import type { PastPeriod } from '../../lib/milk';
 import { colors, fonts, fontSizes } from '../../theme';
 import { Button } from '../Button';
@@ -22,7 +22,7 @@ export function PaymentSheet({
   // Fill the form each time a period is opened.
   useEffect(() => {
     if (period) {
-      setAmountText(period.amountEur.toFixed(2));
+      setAmountText(formatInputNumber(period.amountEur, 2));
       setPaidOn(period.payment?.paidOn ?? today);
       setSaving(false);
     }
