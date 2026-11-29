@@ -1,0 +1,194 @@
+import { useFocusEffect } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useCallback, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from '../../components/Button';
+import { Field, inputStyle } from '../../components/Sheet';
+import { loadSettings, saveSettings } from '../../db/settingsQueries';
+import { resetSampleData, wipeAllData } from '../../db/seed';
+import { t } from '../../i18n/en';
+import { parseName, parsePeriodDays, parsePrice } from '../../lib/settingsForm';
+import { colors, fonts, fontSizes, layout, status } from '../../theme';
+
+// The form keeps what the user typed as text. It is checked and converted to
+// numbers only when "Save settings" is pressed.
+type Form = { farmName: string; dairyName: string; price: string; periodDays: string };
+type Errors = Partial<Record<keyof Form, string>>;
+
+export default function SettingsScreen() {
+  const db = useSQLiteContext();
+  const [form, setForm] = useState<Form | null>(null);
+  const [errors, setErrors] = useState<Errors>({});
+  const [saved, setSaved] = useState(false);
+
+  // Fill the form from the database. Runs every time the tab comes into focus.
+  const load = useCallback(async () => {
+    const s = await loadSettings(db);
+    setForm({
+      farmName: s.farmName,
+      dairyName: s.dairyName,
+      price: String(s.pricePerLitreEur),
+      periodDays: String(s.paymentPeriodDays),
+    });
+    setErrors({});
+    setSaved(false);
+  }, [db]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  function change(field: keyof Form, value: string) {
+    setForm((f) => (f ? { ...f, [field]: value } : f));
+    setSaved(false);
+    setErrors((e) => ({ ...e, [field]: undefined }));
+  }
+
+  async function save() {
+    if (!form) return;
+    const farmName = parseName(form.farmName);
+    const dairyName = parseName(form.dairyName);
+    const price = parsePrice(form.price);
+    const days = parsePeriodDays(form.periodDays);
+
+    const found: Errors = {};
+    if (farmName === null) found.farmName = t.settings.errors.name;
+    if (dairyName === null) found.dairyName = t.settings.errors.name;
+    if (price === null) found.price = t.settings.errors.price;
+    if (days === null) found.periodDays = t.settings.errors.periodDays;
+    setErrors(found);
+    if (farmName === null || dairyName === null || price === null || days === null) return;
+
+    try {
+      await saveSettings(db, {
+        farmName, dairyName, pricePerLitreEur: price, paymentPeriodDays: days,
+      });
+      await load(); // show the cleaned values (trimmed names, "0,42" -> "0.42")
+      setSaved(true);
+    } catch {
+      setErrors({ farmName: t.settings.errors.saveFailed });
+    }
+  }
+
+  // Ask first, then run the destructive action, then show the new settings.
+  function confirmThen(title: string, body: string, action: () => Promise<void>) {
+    Alert.alert(title, body, [
+      { text: t.common.cancel, style: 'cancel' },
+      {
+        text: t.settings.developer.confirm,
+        style: 'destructive',
+        onPress: async () => {
+          await action();
+          await load();
+        },
+      },
+    ]);
+  }
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View>
+            <Text style={styles.title} accessibilityRole="header">{t.settings.title}</Text>
+            <Text style={styles.subtitle}>{t.settings.subtitle}</Text>
+          </View>
+
+          {!form ? (
+            <Text style={styles.subtitle}>{t.common.loading}</Text>
+          ) : (
+            <>
+              <FormField label={t.settings.farmName} error={errors.farmName}>
+                <TextInput
+                  style={inputStyle}
+                  value={form.farmName}
+                  onChangeText={(v) => change('farmName', v)}
+                  maxLength={60}
+                  accessibilityLabel={t.settings.farmName}
+                />
+              </FormField>
+              <FormField label={t.settings.dairyName} error={errors.dairyName}>
+                <TextInput
+                  style={inputStyle}
+                  value={form.dairyName}
+                  onChangeText={(v) => change('dairyName', v)}
+                  maxLength={60}
+                  accessibilityLabel={t.settings.dairyName}
+                />
+              </FormField>
+              <FormField label={t.settings.price} error={errors.price}>
+                <TextInput
+                  style={inputStyle}
+                  value={form.price}
+                  onChangeText={(v) => change('price', v)}
+                  keyboardType="decimal-pad"
+                  maxLength={6}
+                  accessibilityLabel={t.settings.price}
+                />
+              </FormField>
+              <FormField label={t.settings.periodDays} error={errors.periodDays}>
+                <TextInput
+                  style={inputStyle}
+                  value={form.periodDays}
+                  onChangeText={(v) => change('periodDays', v.replace(/\D/g, ''))}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                  accessibilityLabel={t.settings.periodDays}
+                />
+              </FormField>
+
+              <Button label={t.settings.save} onPress={save} />
+              {saved && <Text style={styles.savedText} accessibilityLiveRegion="polite">{t.settings.saved}</Text>}
+            </>
+          )}
+
+          {/* Wiping data is only possible in development builds. The family's
+              release build does not contain this section at all. */}
+          {__DEV__ && (
+            <View style={styles.developer}>
+              <Text style={styles.sectionTitle} accessibilityRole="header">{t.settings.developer.title}</Text>
+              <Text style={styles.note}>{t.settings.developer.note}</Text>
+              <Button
+                variant="outline"
+                label={t.settings.developer.reset}
+                onPress={() => confirmThen(t.settings.developer.resetTitle, t.settings.developer.resetBody, () => resetSampleData(db))}
+              />
+              <Button
+                variant="outline"
+                label={t.settings.developer.empty}
+                onPress={() => confirmThen(t.settings.developer.emptyTitle, t.settings.developer.emptyBody, () => wipeAllData(db))}
+              />
+            </View>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+// A labelled input with its error message underneath.
+function FormField({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.fieldWrap}>
+      <Field label={label}>{children}</Field>
+      {error && <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text>}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
+  content: { padding: layout.screenPadding, paddingBottom: 32, gap: 16 },
+  title: { fontFamily: fonts.heading, fontSize: fontSizes.screenTitle, color: colors.heading },
+  subtitle: { fontFamily: fonts.bodyMedium, fontSize: fontSizes.body, color: colors.muted, marginTop: 2 },
+  fieldWrap: { gap: 6 },
+  error: { fontFamily: fonts.bodySemi, fontSize: fontSizes.body, color: status.danger.text },
+  savedText: { fontFamily: fonts.bodyBold, fontSize: fontSizes.body, color: status.good.text, textAlign: 'center' },
+  developer: { gap: 12, marginTop: 24, paddingTop: 20, borderTopWidth: 1, borderTopColor: colors.divider },
+  sectionTitle: { fontFamily: fonts.bodyBold, fontSize: fontSizes.sectionTitle, color: colors.ink },
+  note: { fontFamily: fonts.bodyMedium, fontSize: fontSizes.body, color: colors.muted },
+});

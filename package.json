@@ -34,7 +34,8 @@
     "check:db": "tsx scripts/check-db.ts",
     "typecheck": "tsc --noEmit",
     "check:cows": "tsx scripts/check-cows.ts",
-    "check:milk": "tsx scripts/check-milk.ts"
+    "check:milk": "tsx scripts/check-milk.ts",
+    "check:settings": "tsx scripts/check-settings.ts"
   },
   "private": true
 }

@@ -1,6 +1,6 @@
 # Screens
 
-Three bottom tabs: Home, Cows, Milk. All numbers and names below are sample data; the real app reads everything from the local database (see `data-model.md`). Dates in the mockups assume "today" is Mon 9 Nov 2026.
+Four bottom tabs: Home, Cows, Milk, Settings. Settings was added after the mockups (it is not in V4). All numbers and names below are sample data; the real app reads everything from the local database (see `data-model.md`). Dates in the mockups assume "today" is Mon 9 Nov 2026.
 
 ## 1. Home ("Front page")
 
@@ -75,6 +75,20 @@ Tapping a row opens the cow detail (replaces the list; back button returns to th
 - **Litres per day chart**: title and "average {n} L a day". 15 columns for the 15 days of the period (see design system for bar styles). Provide an accessible text description (e.g. "Litres collected each day from 1 to 15 November. 8 days logged, average 379 litres.").
 - **Payments**: list of past periods. Each row: "16-31 Oct · 6,021 L", "Paid 2 Nov", amount on the right in green ("€2,528.82"). Past periods are computed from milk entries and price, with the actual paid amount editable.
 
+## 4. Settings
+
+Fourth tab, after Milk (gear icon). Title "Settings", subtitle "Used on the Home and Milk screens".
+
+- **Fields** (all stored in the `settings` table, see `data-model.md`):
+  - Farm name (shown on Home) and Dairy name (shown on Milk): required, up to 60 characters.
+  - Price per litre (EUR): decimals allowed, `0.42` or `0,42`, more than 0 and at most 5, up to 3 decimals.
+  - Payment period (days): whole number from 1 to 31. It is only shown as text on the Milk screen; periods are still 1-15 and 16-end of month.
+- **Save settings** button (primary pill). Invalid fields show a red message under the field and nothing is saved. After a successful save a green "Saved" line appears. The form is reloaded from the database each time the tab opens, so unsaved edits are dropped.
+- **Developer** section at the bottom: "Reset sample data" and "Start empty". Each asks for confirmation first. Shown only in development builds (`__DEV__`); the release build for the family does not contain it.
+- A fresh install already has a settings row with defaults (farm "My farm", dairy "My dairy", EUR 0.42, 15 days), created by migration 2.
+
 ## Navigation
 
 Bottom tab bar on every screen; Home hero card goes to Milk, herd tiles and attention rows go to Cows.
+
+Tapping the Cows tab always shows the list, never a cow left open earlier. The back button inside a cow returns to the list with the search text and filter unchanged.

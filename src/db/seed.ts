@@ -8,7 +8,7 @@
 
 import { addDays, addMonths, toIso } from '../lib/dates';
 import { periodOf, previousPeriod, type Period } from '../lib/periods';
-import { ALL_TABLES_CHILDREN_FIRST } from './schema';
+import { ALL_TABLES_CHILDREN_FIRST, DEFAULT_SETTINGS } from './schema';
 import type { Breed, CowStatus, Db, Method } from './types';
 
 const PREGNANCY_DAYS = 283;
@@ -172,7 +172,8 @@ function periodMilk(period: Period, total: number): { date: string; litres: numb
 
 async function insertSampleData(db: Db, data: SampleData): Promise<void> {
   await db.runAsync(
-    'INSERT INTO settings (id, farm_name, dairy_name, price_per_litre_eur, payment_period_days) VALUES (1, ?, ?, ?, ?)',
+    // OR REPLACE: migration 2 has already created a default row.
+    'INSERT OR REPLACE INTO settings (id, farm_name, dairy_name, price_per_litre_eur, payment_period_days) VALUES (1, ?, ?, ?, ?)',
     'Sunny Acres Farm', 'Valley Dairy', 0.42, 15,
   );
 
@@ -222,6 +223,12 @@ export async function wipeAllData(db: Db): Promise<void> {
     }
     // Restart the auto-increment ids as well.
     await db.execAsync('DELETE FROM sqlite_sequence');
+    // The settings row must always exist, so put the defaults back.
+    await db.runAsync(
+      'INSERT INTO settings (id, farm_name, dairy_name, price_per_litre_eur, payment_period_days) VALUES (1, ?, ?, ?, ?)',
+      DEFAULT_SETTINGS.farmName, DEFAULT_SETTINGS.dairyName,
+      DEFAULT_SETTINGS.pricePerLitreEur, DEFAULT_SETTINGS.paymentPeriodDays,
+    );
   });
 }
 

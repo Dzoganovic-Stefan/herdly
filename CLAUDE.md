@@ -20,7 +20,7 @@ Read these docs before writing code:
 ## Tech stack (default, chosen by Claude; change it if there is a good reason and tell the owner)
 
 - Expo (React Native) with TypeScript
-- `expo-router` for navigation (3 bottom tabs: Home, Cows, Milk)
+- `expo-router` for navigation (4 bottom tabs: Home, Cows, Milk, Settings)
 - `expo-sqlite` for local storage (offline first)
 - Fonts: Fraunces and Plus Jakarta Sans via `@expo-google-fonts`
 
@@ -31,6 +31,7 @@ Read these docs before writing code:
 3. Cows screen (list, search, filters) and Cow detail
 4. Milk screen (log today's tank, chart, payments)
 5. Home screen (reads from the same data)
+6. Settings screen (fourth tab: farm name, dairy name, price per litre, payment period; developer tools in dev builds only)
 
 Not in scope yet: land/acres, finance, inventory, weather forecast, accounts/login, cloud sync.
 

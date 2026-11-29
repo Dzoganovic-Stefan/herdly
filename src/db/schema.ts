@@ -75,7 +75,25 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX idx_heat_cow ON heat_events(cow_id);
   CREATE INDEX idx_treatments_cow ON treatments(cow_id);
   `,
+
+  // Version 2: default settings row. A fresh install has no row (only the dev
+  // seed wrote it), so the app silently used invented values. INSERT OR IGNORE
+  // keeps an existing row (a phone that already ran the seed) untouched.
+  // The values must stay the same as DEFAULT_SETTINGS below.
+  `
+  INSERT OR IGNORE INTO settings (id, farm_name, dairy_name, price_per_litre_eur, payment_period_days)
+  VALUES (1, 'My farm', 'My dairy', 0.42, 15);
+  `,
 ];
+
+// What the settings row holds on a fresh install (same as migration 2). Used
+// by "Start empty", which wipes everything but must leave a usable settings row.
+export const DEFAULT_SETTINGS = {
+  farmName: 'My farm',
+  dairyName: 'My dairy',
+  pricePerLitreEur: 0.42,
+  paymentPeriodDays: 15,
+};
 
 // Tables in the order they can be emptied safely (children before cows).
 export const ALL_TABLES_CHILDREN_FIRST = [

@@ -4,7 +4,7 @@ All data lives in a local SQLite database on the phone. Dates are stored as ISO 
 
 ## Tables
 
-- `settings` (single row): `farm_name`, `dairy_name`, `price_per_litre_eur` (sample 0.42), `payment_period_days` (15)
+- `settings` (single row, `id` = 1): `farm_name`, `dairy_name`, `price_per_litre_eur` (sample 0.42), `payment_period_days` (15). The row always exists: migration 2 inserts defaults ("My farm", "My dairy", 0.42, 15) on a fresh install, the sample seed replaces it with sample names, and "Start empty" restores the defaults. Edited on the Settings tab.
 - `cows`
   - `ear_tag` (integer, unique, shown as `#1042`)
   - `breed` ("Simmental" or "Holstein")
@@ -42,4 +42,4 @@ Milk entries for 1 to 8 Nov: 372, 380, 368, 391, 385, 379, 374, 383 litres (tota
 
 Past payments: 16-31 Oct, 6,021 L, EUR 2,528.82, paid 2 Nov; 1-15 Oct, 5,610 L, EUR 2,356.20, paid 17 Oct.
 
-The seed script must be easy to delete once the family enters real data (for example a "Reset sample data" option in a hidden developer screen or a simple npm script).
+The seed script must be easy to delete once the family enters real data ("Reset sample data" and "Start empty" are in the Developer section of the Settings tab, shown in development builds only).

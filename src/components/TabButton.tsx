@@ -40,8 +40,9 @@ export function TabButton(props: BottomTabBarButtonProps) {
 }
 
 const styles = StyleSheet.create({
-  // Three equal slots; the slot is the touch area (well above 44 px).
-  slot: { flex: 1, justifyContent: 'center', paddingHorizontal: 4 },
+  // Four equal slots; the slot is the touch area (well above 44 px). Small side
+  // padding so "Settings" has room at 12 px on a narrow phone (320 px wide).
+  slot: { flex: 1, justifyContent: 'center', paddingHorizontal: 2 },
   block: {
     minHeight: layout.minTouch,
     borderRadius: 16,

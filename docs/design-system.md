@@ -56,7 +56,7 @@ Danger card variant (cow health): background #FBEEEA, border #F1C9BE.
 
 ## Components
 
-- **Bottom tab bar**: 3 equal tabs (Home, Cows, Milk), icon 22 px + 12 px label. Active tab is a rounded (16) primary-filled block with white icon and text; inactive uses muted.
+- **Bottom tab bar**: 4 equal tabs (Home, Cows, Milk, Settings), icon 22 px + 12 px label (labels never scale with the phone font setting, so "Settings" stays on one line). Active tab is a rounded (16) primary-filled block with white icon and text; inactive uses muted.
 - **Hero card** (dark brown): small uppercase label, big number, supporting line, optional right-side stat.
 - **Stat tile**: card with big number (22, weight 800) and 12 px label. 4 across with 8 px gap.
 - **List row**: min height 62-66, tag chip left, two text lines in the middle, badge and chevron on the right, 1 px divider between rows.

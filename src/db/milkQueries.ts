@@ -3,22 +3,12 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import type { MilkEntry, PaymentRow, Settings } from '../lib/milk';
 import type { Period } from '../lib/periods';
+import { loadSettings } from './settingsQueries';
 
 export type MilkData = { settings: Settings; entries: MilkEntry[]; payments: PaymentRow[] };
 
 export async function loadMilkData(db: SQLiteDatabase): Promise<MilkData> {
-  const s = await db.getFirstAsync<{
-    farm_name: string; dairy_name: string; price_per_litre_eur: number; payment_period_days: number;
-  }>('SELECT * FROM settings WHERE id = 1');
-
-  // Defaults keep the screen working even if the settings row is missing
-  // (for example a fresh install without sample data).
-  const settings: Settings = {
-    farmName: s?.farm_name ?? '',
-    dairyName: s?.dairy_name ?? '',
-    pricePerLitreEur: s?.price_per_litre_eur ?? 0.42,
-    paymentPeriodDays: s?.payment_period_days ?? 15,
-  };
+  const settings = await loadSettings(db);
 
   const entries = await db.getAllAsync<MilkEntry>('SELECT date, litres FROM milk_entries ORDER BY date');
   const rows = await db.getAllAsync<{

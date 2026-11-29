@@ -5,7 +5,7 @@ import { t } from '../../i18n/en';
 import { colors, fonts, fontSizes, layout } from '../../theme';
 
 // Bottom tab bar. File names in this folder become the tabs:
-// index.tsx = Home, cows.tsx = Cows, milk.tsx = Milk.
+// index.tsx = Home, cows/ = Cows, milk.tsx = Milk, settings.tsx = Settings.
 // Design: the active tab is a rounded primary block with white icon and text.
 export default function TabsLayout() {
   return (
@@ -15,6 +15,9 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.white,
         tabBarInactiveTintColor: colors.muted,
         tabBarShowLabel: true,
+        // Four tabs share the width: keep the 12 px labels from growing with the
+        // phone's font-size setting, or "Settings" would wrap.
+        tabBarAllowFontScaling: false,
         tabBarStyle: {
           height: layout.tabBarHeight,
           backgroundColor: colors.card,
@@ -63,6 +66,13 @@ export default function TabsLayout() {
         options={{
           title: t.tabs.milk,
           tabBarIcon: ({ color }) => <Icon name="milk" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: t.tabs.settings,
+          tabBarIcon: ({ color }) => <Icon name="gear" color={color} />,
         }}
       />
     </Tabs>
