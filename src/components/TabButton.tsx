@@ -1,29 +1,17 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import type { BottomTabBarButtonProps } from 'expo-router/build/react-navigation/bottom-tabs/types';
-import { colors, layout } from '../theme';
+import { layout } from '../theme';
 
-// One tab of the bottom bar. We draw it ourselves because the built-in
-// "active background" cannot be rounded. The selected tab gets a rounded
-// (radius 16) primary-colored block; the icon and label are the children
-// that the tab bar passes in (their color comes from tabBarActiveTintColor).
+// One slot of the bottom bar. The whole slot is the touch area (full height of
+// the bar, never below 44 px); the pill drawn by TabItem is only decoration.
 //
-// Which prop says "this tab is selected"? In this navigation version the tab
-// bar passes `aria-selected` and no longer passes `accessibilityState`
-// (checked in expo-router/build/react-navigation/bottom-tabs/views/BottomTabItem.js).
-// We accept both. If neither is present we do NOT quietly treat the tab as
-// unselected (that was the "blank active tab" bug): we log an error in dev.
-function isSelected(props: BottomTabBarButtonProps): boolean {
-  const value = props['aria-selected'] ?? props.accessibilityState?.selected;
-  if (value === undefined) {
-    if (__DEV__) console.error('TabButton: the tab bar did not pass aria-selected or accessibilityState.selected');
-    return false;
-  }
-  return value === true;
-}
-
+// The tab bar tells us "selected" with `aria-selected` in this navigation
+// version (no `accessibilityState`; checked in expo-router/build/
+// react-navigation/bottom-tabs/views/BottomTabItem.js). It is used for screen
+// readers only; the visual state comes from `focused` in tabBarIcon.
 export function TabButton(props: BottomTabBarButtonProps) {
   const { children, onPress, onLongPress, testID } = props;
-  const selected = isSelected(props);
+  const selected = (props['aria-selected'] ?? props.accessibilityState?.selected) === true;
   return (
     <Pressable
       onPress={onPress}
@@ -34,21 +22,12 @@ export function TabButton(props: BottomTabBarButtonProps) {
       testID={testID}
       style={styles.slot}
     >
-      <View style={[styles.block, selected && styles.blockActive]}>{children}</View>
+      {children}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  // Four equal slots; the slot is the touch area (well above 44 px). Small side
-  // padding so "Settings" has room at 12 px on a narrow phone (320 px wide).
-  slot: { flex: 1, justifyContent: 'center', paddingHorizontal: 2 },
-  block: {
-    minHeight: layout.minTouch,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 6,
-  },
-  blockActive: { backgroundColor: colors.primary },
+  // Four equal slots, centred content.
+  slot: { flex: 1, minHeight: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
 });

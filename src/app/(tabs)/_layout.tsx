@@ -1,23 +1,20 @@
 import { Tabs } from 'expo-router';
 import { TabButton } from '../../components/TabButton';
-import { Icon } from '../../components/Icon';
+import { TabItem } from '../../components/TabItem';
 import { t } from '../../i18n/en';
 import { colors, fonts, fontSizes, layout } from '../../theme';
 
 // Bottom tab bar. File names in this folder become the tabs:
 // index.tsx = Home, cows/ = Cows, milk.tsx = Milk, settings.tsx = Settings.
-// Design: the active tab is a rounded primary block with white icon and text.
+// Design: the active tab shows a soft pill around the icon, label below (see TabItem).
 export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.white,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarShowLabel: true,
-        // Four tabs share the width: keep the 12 px labels from growing with the
-        // phone's font-size setting, or "Settings" would wrap.
-        tabBarAllowFontScaling: false,
+        // The icon and label are drawn together by TabItem, so the tab bar's own
+        // label is off. TabItem keeps labels at 12 px and never scales them.
+        tabBarShowLabel: false,
         tabBarStyle: {
           height: layout.tabBarHeight,
           backgroundColor: colors.card,
@@ -28,17 +25,13 @@ export default function TabsLayout() {
           paddingHorizontal: 8,
         },
         tabBarButton: (props) => <TabButton {...props} />,
-        tabBarLabelStyle: {
-          fontFamily: fonts.bodyBold,
-          fontSize: fontSizes.label,
-        },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
           title: t.tabs.home,
-          tabBarIcon: ({ color }) => <Icon name="home" color={color} />,
+          tabBarIcon: ({ focused }) => <TabItem icon="home" label={t.tabs.home} active={focused} />,
         }}
       />
       <Tabs.Screen
@@ -58,21 +51,21 @@ export default function TabsLayout() {
         })}
         options={{
           title: t.tabs.cows,
-          tabBarIcon: ({ color }) => <Icon name="cow" color={color} />,
+          tabBarIcon: ({ focused }) => <TabItem icon="cow" label={t.tabs.cows} active={focused} />,
         }}
       />
       <Tabs.Screen
         name="milk"
         options={{
           title: t.tabs.milk,
-          tabBarIcon: ({ color }) => <Icon name="milk" color={color} />,
+          tabBarIcon: ({ focused }) => <TabItem icon="milk" label={t.tabs.milk} active={focused} />,
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
           title: t.tabs.settings,
-          tabBarIcon: ({ color }) => <Icon name="gear" color={color} />,
+          tabBarIcon: ({ focused }) => <TabItem icon="gear" label={t.tabs.settings} active={focused} />,
         }}
       />
     </Tabs>
