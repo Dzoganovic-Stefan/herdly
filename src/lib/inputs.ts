@@ -26,10 +26,12 @@ export const parseCalvings = (text: string): number => Number(text || '0');
 // Today's tank: whole litres, 0 to 9999.
 export const MAX_LITRES = 9999;
 export const clampLitres = (n: number) => Math.max(0, Math.min(MAX_LITRES, n));
-export const typeLitres = (text: string) => digitsOnly(text).slice(0, 4);
+// A pasted "12.5" used to lose its dot and become 125 litres, so the field now
+// keeps one decimal separator and the number is rounded to whole litres.
+export const typeLitres = (text: string) => text.replace(/[^0-9.,]/g, '').slice(0, 8);
 export function parseLitres(text: string): number | null {
-  const n = parseInt(text, 10);
-  return Number.isNaN(n) ? null : clampLitres(n);
+  if (!/^\d+[.,]?\d*$/.test(text)) return null;
+  return clampLitres(Math.round(Number(text.replace(',', '.'))));
 }
 
 // Payment amount: "500,00" and "500.00" both work; at most 2 decimals, more than 0.
