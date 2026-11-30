@@ -140,11 +140,12 @@ export type PickOutcome = { result: ParseResult; diagnostic: PickDiagnostic };
 // Returns null when the user closes the picker without choosing.
 //
 // WHY THE LEGACY FILE API IS USED HERE (do not "modernise" this):
-// The picker copies the chosen file into the app's cache folder. Under Expo Go
+// (History: the picker used to copy the chosen file into the app's cache folder. Under Expo Go
 // that folder belongs to Expo Go (host.exp.exponent), not to Herdly, and the
 // new scoped `File` class has no READ permission there: it reports
 // `exists: false` and throws "Missing 'READ' permission" for a perfectly good
-// file. The legacy functions are not scoped and work in Expo Go AND in a
+// file. That copy is no longer made, see the picker call below, but the legacy functions
+// stay for reading the picked content:// URI.) The legacy functions are not scoped and work in Expo Go AND in a
 // standalone build. Everything the app writes itself (Paths.document, Paths.cache)
 // keeps the new API above. Import must be re-tested on every first real build
 // (docs/release.md).
@@ -157,7 +158,15 @@ export type PickOutcome = { result: ParseResult; diagnostic: PickDiagnostic };
 export async function pickBackup(): Promise<PickOutcome | null> {
   // '*/*' on purpose: a file sent through a messenger often arrives with the
   // wrong type (text/plain or octet-stream). parseBackup does the real checking.
-  const picked = await DocumentPicker.getDocumentAsync({ type: '*/*', multiple: false, copyToCacheDirectory: true });
+  //
+  // copyToCacheDirectory is FALSE on purpose. When the user picks a document,
+  // Android gives this process read permission on the content:// URI. Copying
+  // into the cache throws that grant away and leaves a plain file in a folder
+  // that Expo Go (host.exp.exponent) does not let us read, in both the new and
+  // the legacy file API. Reading the content:// URI directly uses the grant.
+  // Nothing is copied, so there is also nothing to clean up (and we must not
+  // delete a URI we do not own: it points at the user's own file).
+  const picked = await DocumentPicker.getDocumentAsync({ type: '*/*', multiple: false, copyToCacheDirectory: false });
   if (picked.canceled) return null;
   const asset = picked.assets[0];
 
@@ -221,8 +230,7 @@ export async function pickBackup(): Promise<PickOutcome | null> {
     diagnostic.stage = 'done';
     return finish(result);
   } finally {
-    // The picker's copy holds the whole herd; do not leave it in the cache.
-    // Same legacy API as the read, or this would fail the same way in Expo Go.
-    try { await LegacyFileSystem.deleteAsync(asset.uri, { idempotent: true }); } catch { /* already gone */ }
+    // Deliberately empty of any delete: asset.uri is the user's own document
+    // (content://), not a copy of ours. See the note at the picker call.
   }
 }

@@ -6,7 +6,11 @@ Things that behave differently in a real build than in Expo Go or in the Node ch
 
 Expo Go and a standalone build do **not** share file permissions. In Expo Go the document picker copies the chosen file into Expo Go's own cache (`host.exp.exponent`), which the app's scoped `File` API may not read. In a standalone build the picker's cache is inside the app's own sandbox. So a result in one does not prove the other.
 
-`pickBackup` (`src/lib/backupFiles.ts`) reads and deletes the picked file through `expo-file-system/legacy` because that works in both. It has only been tried in Expo Go so far.
+`pickBackup` (`src/lib/backupFiles.ts`) asks the picker NOT to copy the file (`copyToCacheDirectory: false`) and reads the returned `content://` URI through `expo-file-system/legacy`. Android gives the app read permission on that URI when the user picks it, so no cache folder is involved and nothing is deleted afterwards.
+
+**History, so nobody repeats it.** With `copyToCacheDirectory: true` the file landed in Expo Go's own cache (`host.exp.exponent`) and BOTH the new `File` API (`Missing 'READ' permission`, `exists: false`) and the legacy API (`IOException: Location ... isn't readable`) refused it, although the file was valid. The import logic was never the problem.
+
+**Import cannot be verified in Expo Go if the content:// read also fails there.** If it does, do not add more workarounds: it has to be tested on the first standalone build, where the app's sandbox is its own. Record the result of the Expo Go attempt here: (not yet recorded).
 
 On the real APK:
 1. Settings > Backup > "Save a copy of my data": share the file to yourself (message or mail).
