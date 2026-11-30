@@ -208,6 +208,18 @@ export const en = {
       periodDays: 'Enter a whole number of days, 1 to 31',
       saveFailed: 'Could not save. Try again.',
     },
+    backup: {
+      title: 'Backup',
+      note: 'All your data is only on this phone. If the phone is lost or breaks, it is gone. Save a copy somewhere safe now and then.',
+      exportHeading: 'Phone to file',
+      exportButton: 'Save a copy of my data',
+      exportNote: 'Makes one file with everything on this phone and lets you send it where you like (message, mail, Drive). Nothing on the phone changes.',
+      exporting: 'Making the copy…',
+      exportDone: (fileName: string) => `Copy made: ${fileName}. Check that it arrived somewhere safe.`,
+      exportFailed: 'The copy could not be made. Try again.',
+      shareUnavailable: 'This phone cannot send files from the app.',
+      shareTitle: 'Save a copy of the Herdly data',
+    },
     developer: {
       title: 'Developer',
       note: 'Only shown in development builds.',

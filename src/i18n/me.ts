@@ -219,6 +219,18 @@ export const me: Strings = {
       periodDays: 'Unesite cijeli broj dana, od 1 do 31',
       saveFailed: 'Nije moguće sačuvati. Pokušajte ponovo.',
     },
+    backup: {
+      title: 'Rezervna kopija',
+      note: 'Svi podaci su samo na ovom telefonu. Ako se telefon izgubi ili pokvari, nestaju. Povremeno sačuvajte kopiju na sigurno mjesto.',
+      exportHeading: 'Sa telefona u fajl',
+      exportButton: 'Sačuvaj kopiju podataka',
+      exportNote: 'Pravi jedan fajl sa svim što je na ovom telefonu i nudi da ga pošaljete gdje želite (poruka, mejl, Drive). Na telefonu se ništa ne mijenja.',
+      exporting: 'Pravim kopiju…',
+      exportDone: (fileName) => `Kopija je napravljena: ${fileName}. Provjerite da je stigla na sigurno mjesto.`,
+      exportFailed: 'Kopija nije napravljena. Pokušajte ponovo.',
+      shareUnavailable: 'Ovaj telefon ne može slati fajlove iz aplikacije.',
+      shareTitle: 'Sačuvaj kopiju Herdly podataka',
+    },
     developer: {
       title: 'Za programere',
       note: 'Prikazuje se samo u razvojnim verzijama.',

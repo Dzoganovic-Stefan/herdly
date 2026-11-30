@@ -51,3 +51,20 @@ Past periods (each at EUR 0.42, due in full and received in one payment): 16-31 
 Migration 4 replaced the old `payments` table (one row per period, "paid" just because a row existed): each old row became one `milk_periods` row (due = the old amount, price = amount / litres) plus one `payments_received` row (the old amount and `paid_on`).
 
 The seed script must be easy to delete once the family enters real data ("Reset sample data" and "Start empty" are in the Developer section of the Settings tab, shown in development builds only).
+
+## Backup file
+
+Settings > Backup writes the whole database as one JSON file, `herdly-2026-11-30.json` (the date is the farm's local day). Code: `src/db/backup.ts` (what is in the file) and `src/lib/backupFiles.ts` (writing it and the share sheet).
+
+```
+{ "header": { "app": "herdly", "formatVersion": 1, "schemaVersion": 5,
+              "appVersion": "1.0.0", "exportedAt": "2026-11-30T18:04:11.000Z" },
+  "tables": { "settings": [...], "cows": [...], "milk_periods": [...], "breeding_events": [...],
+              "calvings": [...], "heat_events": [...], "treatments": [...],
+              "milk_entries": [...], "payments_received": [...] } }
+```
+
+- `formatVersion` is the layout of this JSON; `schemaVersion` is `PRAGMA user_version` of the database it came from (5 today); `appVersion` is the version in `app.json`.
+- Every table is written with every column, rows ordered by id (`milk_periods` by `period_start`), ids kept so the links between rows survive. Animals that have left are included.
+- `BACKUP_TABLES` in `src/db/backup.ts` lists the columns and the rules for each. **When a migration adds or changes a column, update that list too**; `npm run check:backup` compares it with the real database.
+

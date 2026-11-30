@@ -7,6 +7,7 @@ import { Button } from '../../components/Button';
 import { Field, inputStyle } from '../../components/Sheet';
 import { useTabBarSpace } from '../../hooks/useTabBarSpace';
 import { ChoiceChip } from '../../components/ChoiceChip';
+import { exportBackup } from '../../lib/backupFiles';
 import { snapshotFinishedPeriods } from '../../db/milkQueries';
 import { loadSettings, saveLanguage, saveSettings } from '../../db/settingsQueries';
 import { resetSampleData, wipeAllData } from '../../db/seed';
@@ -28,6 +29,8 @@ export default function SettingsScreen() {
   const [errors, setErrors] = useState<Errors>({});
   const [saved, setSaved] = useState(false);
   const language = useLanguage(); // redraw this screen when the language changes
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [backupMessage, setBackupMessage] = useState<{ text: string; good: boolean } | null>(null);
 
   // Fill the form from the database. Runs every time the tab comes into focus.
   const load = useCallback(async () => {
@@ -94,6 +97,24 @@ export default function SettingsScreen() {
       setSaved(true);
     } catch {
       setErrors({ farmName: t.settings.errors.saveFailed });
+    }
+  }
+
+  // "Save a copy": write the file and open the share sheet. Changes nothing on the phone.
+  async function exportData() {
+    setBackupBusy(true);
+    setBackupMessage({ text: t.settings.backup.exporting, good: true });
+    try {
+      const fileName = await exportBackup(db);
+      setBackupMessage({ text: t.settings.backup.exportDone(fileName), good: true });
+    } catch (e) {
+      const unavailable = e instanceof Error && e.message === 'share-unavailable';
+      setBackupMessage({
+        text: unavailable ? t.settings.backup.shareUnavailable : t.settings.backup.exportFailed,
+        good: false,
+      });
+    } finally {
+      setBackupBusy(false);
     }
   }
 
@@ -186,6 +207,23 @@ export default function SettingsScreen() {
             </>
           )}
 
+          {/* Backup is for the family, so it is NOT inside the __DEV__ block below. */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle} accessibilityRole="header">{t.settings.backup.title}</Text>
+            <Text style={styles.note}>{t.settings.backup.note}</Text>
+            <Text style={styles.languageLabel}>{t.settings.backup.exportHeading}</Text>
+            <Button label={t.settings.backup.exportButton} onPress={exportData} disabled={backupBusy} />
+            <Text style={styles.note}>{t.settings.backup.exportNote}</Text>
+            {backupMessage && (
+              <Text
+                style={backupMessage.good ? styles.savedText : styles.error}
+                accessibilityLiveRegion="polite"
+              >
+                {backupMessage.text}
+              </Text>
+            )}
+          </View>
+
           {/* Wiping data is only possible in development builds. The family's
               release build does not contain this section at all. */}
           {__DEV__ && (
@@ -239,6 +277,7 @@ const styles = StyleSheet.create({
   fieldWrap: { gap: 6 },
   error: { fontFamily: fonts.bodySemi, fontSize: fontSizes.body, color: status.danger.text },
   savedText: { fontFamily: fonts.bodyBold, fontSize: fontSizes.body, color: status.good.text, textAlign: 'center' },
+  section: { gap: 12, marginTop: 24, paddingTop: 20, borderTopWidth: 1, borderTopColor: colors.divider },
   developer: { gap: 12, marginTop: 24, paddingTop: 20, borderTopWidth: 1, borderTopColor: colors.divider },
   sectionTitle: { fontFamily: fonts.bodyBold, fontSize: fontSizes.sectionTitle, color: colors.ink },
   note: { fontFamily: fonts.bodyMedium, fontSize: fontSizes.body, color: colors.muted },
