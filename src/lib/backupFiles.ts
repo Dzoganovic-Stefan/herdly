@@ -6,9 +6,12 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { backupFileName, buildBackup, serializeBackup, type BackupDb } from '../db/backup';
+import { Platform } from 'react-native';
+import appConfig from '../../app.json';
+import { APP_SCHEMA_VERSION, backupFileName, buildBackup, serializeBackup, type BackupDb } from '../db/backup';
 import { MAX_BACKUP_BYTES, parseBackup, type ParseResult } from '../db/backupImport';
 import { t } from '../i18n';
+import { describeError, diagnosticText, type PickDiagnostic } from './backupDiagnostic';
 import { todayIso } from './dates';
 
 // The file name is "herdly-<date>.json"; anything else in the cache is not ours.
@@ -127,22 +130,82 @@ export async function shareSafetyCopy(): Promise<void> {
   await shareJsonFile(file);
 }
 
+// What pickBackup returns: the answer, and the report about how it came about.
+export type PickOutcome = { result: ParseResult; diagnostic: PickDiagnostic };
+
 // Lets the user pick a file and checks it. Nothing is written to the database:
 // that happens only after the user confirms (restoreBackup in src/db/backupImport.ts).
 // Returns null when the user closes the picker without choosing.
-export async function pickBackup(): Promise<ParseResult | null> {
+//
+// Two separate steps, so a failure says which one it was:
+//   1. READ  the picked file into text   -> failure = 'unreadable'
+//   2. PARSE the text with parseBackup   -> a crash = 'check-failed'
+// (parseBackup is meant never to throw; if it does, that is its own bug.)
+// The caught error is kept, logged and put in the report, never thrown away.
+export async function pickBackup(): Promise<PickOutcome | null> {
   // '*/*' on purpose: a file sent through a messenger often arrives with the
   // wrong type (text/plain or octet-stream). parseBackup does the real checking.
   const picked = await DocumentPicker.getDocumentAsync({ type: '*/*', multiple: false, copyToCacheDirectory: true });
   if (picked.canceled) return null;
   const asset = picked.assets[0];
-  if (asset.size != null && asset.size > MAX_BACKUP_BYTES) return { ok: false, problem: { code: 'too-big' } };
+
+  const diagnostic: PickDiagnostic = {
+    stage: 'read',
+    error: null,
+    problem: null,
+    app: `${appConfig.expo.version}, schema ${APP_SCHEMA_VERSION}`,
+    platform: `${Platform.OS} ${Platform.Version}`,
+    asset: { name: asset.name, uri: asset.uri, mimeType: asset.mimeType ?? null, size: asset.size ?? null },
+    copy: { exists: null, size: null },
+    textType: null,
+    charsRead: null,
+    preview: null,
+    firstCharCodes: [],
+  };
+  const finish = (result: ParseResult): PickOutcome => {
+    diagnostic.problem = result.ok ? null : result.problem.code;
+    if (!result.ok) console.warn(`[backup import] refused (${diagnostic.problem})\n${diagnosticText(diagnostic)}`);
+    return { result, diagnostic };
+  };
+
+  if (asset.size != null && asset.size > MAX_BACKUP_BYTES) {
+    diagnostic.stage = 'done';
+    return finish({ ok: false, problem: { code: 'too-big' } });
+  }
 
   const copy = new File(asset.uri);
   try {
-    return parseBackup(await copy.text());
-  } catch {
-    return { ok: false, problem: { code: 'unreadable' } };
+    // What the app sees of the file. Only for the report; must never break the import.
+    try { diagnostic.copy = { exists: copy.exists, size: copy.size ?? null }; } catch { /* report only */ }
+
+    // Step 1: read.
+    let text: unknown;
+    try {
+      text = await copy.text();
+    } catch (e) {
+      diagnostic.error = describeError(e);
+      return finish({ ok: false, problem: { code: 'unreadable' } });
+    }
+    diagnostic.textType = text === null ? 'null' : typeof text;
+    if (typeof text !== 'string') {
+      diagnostic.error = { name: 'NotText', message: `the reader returned ${diagnostic.textType}, not a string` };
+      return finish({ ok: false, problem: { code: 'unreadable' } });
+    }
+    diagnostic.charsRead = text.length;
+    diagnostic.preview = text.slice(0, 100);
+    diagnostic.firstCharCodes = [0, 1, 2].filter((i) => i < text.length).map((i) => text.charCodeAt(i));
+
+    // Step 2: parse and check.
+    diagnostic.stage = 'parse';
+    let result: ParseResult;
+    try {
+      result = parseBackup(text);
+    } catch (e) {
+      diagnostic.error = describeError(e);
+      return finish({ ok: false, problem: { code: 'check-failed' } });
+    }
+    diagnostic.stage = 'done';
+    return finish(result);
   } finally {
     // The picker's copy holds the whole herd; do not leave it in the cache.
     try { copy.delete(); } catch { /* already gone */ }

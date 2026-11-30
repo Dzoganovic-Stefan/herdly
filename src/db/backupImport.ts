@@ -26,7 +26,8 @@ const MAX_ROWS_PER_TABLE = 200_000;
 // Why a file was refused. The screen turns this into a readable sentence
 // (src/lib/backupText.ts); `row` counts from 1, like a person would.
 export type BackupProblem =
-  | { code: 'unreadable' }
+  | { code: 'unreadable' }   // the file could not be read (or what was read is not text)
+  | { code: 'check-failed' } // the checker itself crashed: a bug, never a property of the file
   | { code: 'too-big' }
   | { code: 'not-json' }
   | { code: 'not-backup' }
@@ -151,6 +152,9 @@ function checkLinks(tables: Record<TableName, BackupRow[]>): BackupProblem | nul
 // Turns the text of a file into a checked Backup, or says why not. Never throws
 // and never touches the database.
 export function parseBackup(text: string, appSchemaVersion: number = APP_SCHEMA_VERSION): ParseResult {
+  // The type says string, but the value comes from a native file reader. If it
+  // ever is not one (undefined, null), that is an unreadable file, not a crash.
+  if (typeof text !== 'string') return refuse({ code: 'unreadable' });
   if (text.length > MAX_BACKUP_BYTES) return refuse({ code: 'too-big' });
 
   let data: unknown;

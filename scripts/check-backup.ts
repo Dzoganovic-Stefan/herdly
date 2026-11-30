@@ -26,6 +26,7 @@ import { migrate } from '../src/db/migrate';
 import { MIGRATIONS } from '../src/db/schema';
 import { seedSampleData } from '../src/db/seed';
 import { dictionaries, setLanguage } from '../src/i18n';
+import { describeError, diagnosticText, uriScheme, type PickDiagnostic } from '../src/lib/backupDiagnostic';
 import { backupIsStale, daysSinceBackup, lastBackupText, problemText } from '../src/lib/backupText';
 
 function openTestDb(): BackupDb & { raw: DatabaseSync } {
@@ -351,9 +352,41 @@ async function main() {
   fc.assert(fc.property(fc.jsonValue(), (value) => !parseBackup(JSON.stringify(value)).ok), { numRuns: 500 });
   console.log('ok   random JSON is never taken for a backup');
 
+  // 3b. The text comes from a native file reader. Whatever it hands over, the
+  // checker answers with a typed problem and never throws.
+  for (const [label, value] of [['undefined', undefined], ['null', null], ['a number', 5], ['an object', {}], ['an array', []], ['bytes', new Uint8Array([123, 125])]] as [string, unknown][]) {
+    let outcome = 'threw';
+    try { const r = parseBackup(value as string); outcome = r.ok ? 'accepted' : r.problem.code; } catch { /* stays 'threw' */ }
+    check(`parseBackup(${label}) is refused, never throws`, ['unreadable', 'not-json', 'not-backup'].includes(outcome), true);
+  }
+  check('parseBackup(undefined) is unreadable', (parseBackup(undefined as unknown as string) as { problem: BackupProblem }).problem.code, 'unreadable');
+  check('a byte order mark in front is refused as not-json, not a crash', problemOf('\uFEFF' + text)?.code, 'not-json');
+  check('200,000 nested brackets are refused, not a crash', problemOf('['.repeat(200000) + ']'.repeat(200000))?.code, 'not-backup');
+
   // 4. Garbage text never throws.
   fc.assert(fc.property(fc.string({ maxLength: 300 }), (s) => { parseBackup(s); return true; }), { numRuns: 500 });
   console.log('ok   random text never throws');
+
+  // ---- The error report ----
+  console.log('\n== error report ==');
+  check('uri scheme content', uriScheme('content://com.android.providers/document/1'), 'content');
+  check('uri scheme file', uriScheme('file:///data/user/0/app/cache/DocumentPicker/x.json'), 'file');
+  check('uri scheme none', uriScheme('/data/x.json'), 'none');
+  check('a thrown Error keeps name and message', describeError(new TypeError('boom')), { name: 'TypeError', message: 'boom' });
+  check('a thrown string is kept too', describeError('plain'), { name: 'string', message: 'plain' });
+  check('a thrown null does not crash', describeError(null), { name: 'object', message: 'null' });
+  const sample: PickDiagnostic = {
+    stage: 'read', error: { name: 'Error', message: 'Could not read' }, problem: 'unreadable', app: '1.0.0, schema 5', platform: 'android 34',
+    asset: { name: 'herdly.json', uri: 'content://x/1', mimeType: 'application/json', size: 22354 },
+    copy: { exists: true, size: 22354 }, textType: null, charsRead: null, preview: null, firstCharCodes: [],
+  };
+  const report = diagnosticText(sample);
+  for (const needle of ['stage: read', 'Error: Could not read', 'problem code: unreadable', 'asset name: herdly.json', 'asset uri: content://x/1',
+    'uri scheme: content (content://)', 'asset mimeType: application/json', 'asset size: 22354', 'characters read: (none)', 'first 100 characters: (none)']) {
+    check(`report contains "${needle}"`, report.includes(needle), true);
+  }
+  const readOk = diagnosticText({ ...sample, stage: 'done', error: null, problem: null, textType: 'string', charsRead: 22354, preview: '\uFEFF{"header"', firstCharCodes: [65279, 123, 34] });
+  check('report shows the first characters and their codes', readOk.includes('65279, 123, 34') && readOk.includes('header'), true);
 
   // ---- Language files ----
   check('both languages have the table names', Object.keys(dictionaries.me.settings.backup.tableNames).length, BACKUP_TABLES.length);

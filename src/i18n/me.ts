@@ -257,6 +257,8 @@ Prije toga aplikacija sačuva kopiju onoga što je sada na telefonu, unutar apli
       refusedSuffix: 'Na telefonu ništa nije promijenjeno.',
       problems: {
         unreadable: 'Fajl se ne može pročitati.',
+        checkFailed: 'Fajl je pročitan, ali provjera nije uspjela unutar aplikacije. Greška je u aplikaciji, a ne u vašem fajlu.',
+        diagnosticButton: 'Pošalji izvještaj o grešci',
         tooBig: 'Fajl je mnogo prevelik da bi bio Herdly kopija.',
         notJson: 'Fajl je oštećen ili nepotpun (možda nije do kraja sačuvan ili poslat).',
         notBackup: 'Ovo nije kopija Herdly podataka.',

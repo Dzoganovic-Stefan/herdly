@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../components/Button';
 import { Field, inputStyle } from '../../components/Sheet';
@@ -12,6 +12,7 @@ import { countsOfDatabase, restoreBackup } from '../../db/backupImport';
 import {
   exportBackup, findSafetyCopy, pickBackup, readLastExport, saveSafetyCopy, shareSafetyCopy,
 } from '../../lib/backupFiles';
+import { diagnosticText } from '../../lib/backupDiagnostic';
 import { backupDay, backupIsStale, confirmBody, lastBackupText, problemText } from '../../lib/backupText';
 import { snapshotFinishedPeriods } from '../../db/milkQueries';
 import { loadLanguage, loadSettings, saveLanguage, saveSettings } from '../../db/settingsQueries';
@@ -37,6 +38,7 @@ export default function SettingsScreen() {
   const [backupBusy, setBackupBusy] = useState(false);
   const [lastExport, setLastExport] = useState<string | null>(null);
   const [safetyCopy, setSafetyCopy] = useState<string | null>(null);
+  const [report, setReport] = useState<string | null>(null); // technical text about the last refused file
   const [backupMessage, setBackupMessage] = useState<{ text: string; good: boolean } | null>(null);
 
   // Fill the form from the database. Runs every time the tab comes into focus.
@@ -133,11 +135,15 @@ export default function SettingsScreen() {
   async function importData() {
     setBackupBusy(true);
     setBackupMessage(null);
+    setReport(null);
     try {
-      const result = await pickBackup();
-      if (!result) return; // closed the picker
+      const picked = await pickBackup();
+      if (!picked) return; // closed the picker
+      const { result } = picked;
       if (!result.ok) {
         setBackupMessage({ text: problemText(result.problem, APP_SCHEMA_VERSION), good: false });
+        // The sentence above stays simple; the details go in a report the user can send.
+        setReport(diagnosticText(picked.diagnostic));
         return;
       }
       const current = await countsOfDatabase(db);
@@ -179,6 +185,11 @@ export default function SettingsScreen() {
     } finally {
       setBackupBusy(false);
     }
+  }
+
+  // Sends the technical report about a refused file as plain text (message, mail...).
+  async function shareReport() {
+    if (report) await Share.share({ message: report });
   }
 
   // Sends the safety copy (made before the last restore) through the share sheet.
@@ -314,6 +325,9 @@ export default function SettingsScreen() {
               >
                 {backupMessage.text}
               </Text>
+            )}
+            {report && (
+              <Button variant="outline" label={t.settings.backup.problems.diagnosticButton} onPress={shareReport} />
             )}
           </View>
 

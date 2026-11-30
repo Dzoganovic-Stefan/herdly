@@ -246,6 +246,8 @@ Just before that, the app saves a copy of what is on the phone now, inside the a
       refusedSuffix: 'Nothing on the phone was changed.',
       problems: {
         unreadable: 'The file could not be read.',
+        checkFailed: 'The file was read, but checking it failed inside the app. This is a fault in the app, not in your file.',
+        diagnosticButton: 'Send an error report',
         tooBig: 'The file is far too big to be a Herdly copy.',
         notJson: 'The file is damaged or incomplete (it may not have been fully saved or sent).',
         notBackup: 'This file is not a copy of Herdly data.',

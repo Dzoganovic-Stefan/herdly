@@ -28,6 +28,7 @@ export function problemText(problem: BackupProblem, appSchemaVersion: number): s
   let reason: string;
   switch (problem.code) {
     case 'unreadable': reason = p.unreadable; break;
+    case 'check-failed': reason = p.checkFailed; break;
     case 'too-big': reason = p.tooBig; break;
     case 'not-json': reason = p.notJson; break;
     case 'not-backup': reason = p.notBackup; break;
