@@ -242,9 +242,16 @@ export const me: Strings = {
 
 Zamijeniće ga kopija od ${date}: ${incoming}.
 
-Ovo se ne može poništiti. Ako želite da sačuvate ovo što je na telefonu, odustanite i prvo sačuvajte kopiju.`,
+Prije toga aplikacija sačuva kopiju onoga što je sada na telefonu, unutar aplikacije, da je možete poslati i poslije. Ta kopija nestaje ako se aplikacija obriše.`,
       confirmButton: 'Obriši i vrati',
-      importDone: (date) => `Podaci su vraćeni iz kopije od ${date}.`,
+      importDone: (date, safetyFile) =>
+        `Podaci su vraćeni iz kopije od ${date}. Ono što je prije bilo na telefonu sačuvano je unutar aplikacije kao ${safetyFile}. Da je sačuvate, pošaljite je dugmetom ispod.`,
+      safetyFailed: 'Prvo nije uspjelo da se sačuva kopija trenutnih podataka, pa ništa nije vraćeno. Na telefonu ništa nije promijenjeno.',
+      safetyButton: 'Pošalji kopiju podataka od prije vraćanja',
+      safetyNote: (fileName) => `Sačuvano unutar aplikacije: ${fileName}. Postoji samo na ovom telefonu; pošaljite je na sigurno mjesto ako vam može zatrebati.`,
+      lastNever: 'Kopija još nije napravljena.',
+      lastToday: 'Posljednja kopija: danas',
+      lastDaysAgo: (n) => `Posljednja kopija: prije ${n} ${plural(n, 'dan', 'dana', 'dana')}`,
       importFailed: 'Vraćanje nije uspjelo. Podaci na telefonu su ostali kakvi su bili.',
       // Shown after the reason a file was refused.
       refusedSuffix: 'Na telefonu ništa nije promijenjeno.',

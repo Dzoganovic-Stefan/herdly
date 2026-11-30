@@ -9,8 +9,10 @@ import { useTabBarSpace } from '../../hooks/useTabBarSpace';
 import { ChoiceChip } from '../../components/ChoiceChip';
 import { APP_SCHEMA_VERSION, type Backup } from '../../db/backup';
 import { countsOfDatabase, restoreBackup } from '../../db/backupImport';
-import { exportBackup, pickBackup } from '../../lib/backupFiles';
-import { backupDay, confirmBody, problemText } from '../../lib/backupText';
+import {
+  exportBackup, findSafetyCopy, pickBackup, readLastExport, saveSafetyCopy, shareSafetyCopy,
+} from '../../lib/backupFiles';
+import { backupDay, backupIsStale, confirmBody, lastBackupText, problemText } from '../../lib/backupText';
 import { snapshotFinishedPeriods } from '../../db/milkQueries';
 import { loadLanguage, loadSettings, saveLanguage, saveSettings } from '../../db/settingsQueries';
 import { resetSampleData, wipeAllData } from '../../db/seed';
@@ -33,6 +35,8 @@ export default function SettingsScreen() {
   const [saved, setSaved] = useState(false);
   const language = useLanguage(); // redraw this screen when the language changes
   const [backupBusy, setBackupBusy] = useState(false);
+  const [lastExport, setLastExport] = useState<string | null>(null);
+  const [safetyCopy, setSafetyCopy] = useState<string | null>(null);
   const [backupMessage, setBackupMessage] = useState<{ text: string; good: boolean } | null>(null);
 
   // Fill the form from the database. Runs every time the tab comes into focus.
@@ -46,6 +50,8 @@ export default function SettingsScreen() {
     });
     setErrors({});
     setSaved(false);
+    setLastExport(readLastExport());
+    setSafetyCopy(findSafetyCopy());
   }, [db]);
 
   useFocusEffect(
@@ -109,6 +115,7 @@ export default function SettingsScreen() {
     setBackupMessage({ text: t.settings.backup.exporting, good: true });
     try {
       const fileName = await exportBackup(db);
+      setLastExport(readLastExport());
       setBackupMessage({ text: t.settings.backup.exportDone(fileName), good: true });
     } catch (e) {
       const unavailable = e instanceof Error && e.message === 'share-unavailable';
@@ -148,18 +155,42 @@ export default function SettingsScreen() {
   async function replaceWith(backup: Backup) {
     setBackupBusy(true);
     setBackupMessage({ text: t.settings.backup.importing, good: true });
+    // 1. A copy of what is on the phone now. If that fails, do not go on.
+    let safetyFile: string;
+    try {
+      safetyFile = await saveSafetyCopy(db);
+      setSafetyCopy(safetyFile);
+    } catch {
+      setBackupMessage({ text: t.settings.backup.safetyFailed, good: false });
+      setBackupBusy(false);
+      return;
+    }
+    // 2. Replace everything (one transaction).
     try {
       await restoreBackup(db, backup);
       // The copy has its own language and settings: switch to them, then reload
       // the form. The other tabs reload their data when they come into focus.
       setLanguage(await loadLanguage(db));
       await load();
-      setBackupMessage({ text: t.settings.backup.importDone(backupDay(backup, todayIso())), good: true });
+      setBackupMessage({ text: t.settings.backup.importDone(backupDay(backup, todayIso()), safetyFile), good: true });
     } catch {
       // The transaction was rolled back: the old data is still there.
       setBackupMessage({ text: t.settings.backup.importFailed, good: false });
     } finally {
       setBackupBusy(false);
+    }
+  }
+
+  // Sends the safety copy (made before the last restore) through the share sheet.
+  async function shareSafety() {
+    try {
+      await shareSafetyCopy();
+    } catch (e) {
+      const unavailable = e instanceof Error && e.message === 'share-unavailable';
+      setBackupMessage({
+        text: unavailable ? t.settings.backup.shareUnavailable : t.settings.backup.exportFailed,
+        good: false,
+      });
     }
   }
 
@@ -256,6 +287,9 @@ export default function SettingsScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle} accessibilityRole="header">{t.settings.backup.title}</Text>
             <Text style={styles.note}>{t.settings.backup.note}</Text>
+            <Text style={backupIsStale(lastExport, todayIso()) ? styles.error : styles.lastBackup}>
+              {lastBackupText(lastExport, todayIso())}
+            </Text>
             <Text style={styles.languageLabel}>{t.settings.backup.exportHeading}</Text>
             <Button label={t.settings.backup.exportButton} onPress={exportData} disabled={backupBusy} />
             <Text style={styles.note}>{t.settings.backup.exportNote}</Text>
@@ -266,6 +300,12 @@ export default function SettingsScreen() {
               <Text style={styles.languageLabel}>{t.settings.backup.importHeading}</Text>
               <Button variant="outline" label={t.settings.backup.importButton} onPress={importData} disabled={backupBusy} />
               <Text style={styles.note}>{t.settings.backup.importNote}</Text>
+              {safetyCopy && (
+                <>
+                  <Button variant="outline" label={t.settings.backup.safetyButton} onPress={shareSafety} disabled={backupBusy} />
+                  <Text style={styles.note}>{t.settings.backup.safetyNote(safetyCopy)}</Text>
+                </>
+              )}
             </View>
             {backupMessage && (
               <Text
@@ -331,6 +371,7 @@ const styles = StyleSheet.create({
   error: { fontFamily: fonts.bodySemi, fontSize: fontSizes.body, color: status.danger.text },
   savedText: { fontFamily: fonts.bodyBold, fontSize: fontSizes.body, color: status.good.text, textAlign: 'center' },
   section: { gap: 12, marginTop: 24, paddingTop: 20, borderTopWidth: 1, borderTopColor: colors.divider },
+  lastBackup: { fontFamily: fonts.bodyBold, fontSize: fontSizes.body, color: colors.ink },
   importBlock: { gap: 12, marginTop: 8 },
   developer: { gap: 12, marginTop: 24, paddingTop: 20, borderTopWidth: 1, borderTopColor: colors.divider },
   sectionTitle: { fontFamily: fonts.bodyBold, fontSize: fontSizes.sectionTitle, color: colors.ink },

@@ -75,8 +75,33 @@ Settings > Backup > "Restore data from a copy" **replaces everything**; there is
 1. **Header**: must exist, `app` must be `herdly`, `formatVersion` must be 1, `schemaVersion` must be a whole number from 5 (the first version with all nine tables) up to this app's version. A **newer** schema version is refused: a backup from a future app cannot be trusted. An older one is accepted.
 2. **Shape**: every table must be present and a list; `settings` has exactly one row; every row is an object with exactly the listed columns (a missing or extra column is refused) and each value passes the rules in `BACKUP_TABLES` (whole numbers in range, e.g. litres 0-9999; prices above 0; real calendar dates between 1900 and 2100; closed lists such as breed, status, method, language; text length in characters, names not empty). The database is NOT relied on for this.
 3. **Links**: ids, ear tags, milk days and period starts are unique; every breeding, calving, heat and treatment row points at a cow in the file; every payment points at a period in the file; no cow is her own mother; `left_on` and `left_reason` are both set or both empty; a period does not end before it starts.
-4. **Write**: one transaction. All tables are emptied (children first, `settings` last), the auto-increment counters are reset, and every row is inserted with its original id. If anything fails, SQLite rolls back and the old data is untouched.
-5. Files over 20 MB or 200,000 rows in one table are refused unread/unchecked.
+4. **Safety copy first**: right before the write the app saves a full backup of what is on the phone now to `herdly-before-restore-<date>.json` in the app's document folder (not the cache, which the system may empty). If that copy cannot be written, the import does not start. Only the newest one is kept. It is a normal backup file and can be restored or shared like any other. It is lost if the app is uninstalled, so the screen tells the user to send it somewhere if they may need it.
+5. **Write**: one transaction. All tables are emptied (children first, `settings` last), the auto-increment counters are reset, and every row is inserted with its original id. If anything fails, SQLite rolls back and the old data is untouched.
+6. Files over 20 MB or 200,000 rows in one table are refused without being checked.
 
-When a migration changes a table, update `BACKUP_TABLES`, and decide how a backup of the previous version fills the new column (today only `schemaVersion` 5 exists, so every accepted file has every column).
+(Older backups: see the next section.)
 
+### Last copy date
+
+"Last copy: 3 days ago" on the Backup section comes from the last export whose share sheet opened without an error (we cannot know what the user then did with it). It is kept in `backup-state.json` in the app's document folder, **not in the database**: a restore replaces the whole database, and restoring an old backup must not make "last copy" jump back in time. Red when there was none or it is more than 30 days old. The safety copy before a restore does not count as a backup.
+
+### Backups from older versions (policy)
+
+What happens today: a backup is accepted when its `schemaVersion` is from 5 up to this app's version, and its rows are checked against the CURRENT `BACKUP_TABLES` and inserted as they are. That is correct only while no migration has changed the columns:
+
+- A migration that only adds constraints (planned migration 6) keeps every column. Version 5 files still restore. The one danger: the import's own rules must be **at least as strict as the new CHECKs**. If a file holds a value the database refuses, the insert fails inside the transaction, everything rolls back, and the user only sees "Restoring failed" (after the safety copy was taken). So every new CHECK must also go into `BACKUP_TABLES`, and a test must fail if it does not.
+- A migration that **adds, renames or drops a column** breaks every older backup: the exact-columns check refuses it, with a misleading "wrong entry in row 1". Old backups are exactly what a family uses after a disaster, so this must never happen silently.
+
+**Policy**
+1. Every backup from `MIN_SCHEMA_VERSION` (5) up to the current version stays restorable. `MIN_SCHEMA_VERSION` is never raised as a side effect of a migration. Dropping support for old backups is the owner's decision, made on purpose and written in the release notes.
+2. A backup from a NEWER schema version is always refused (unchanged).
+3. The mechanism is an **upgrade step per migration**, applied to the parsed JSON before the normal checks: step N turns the tables of a version N-1 file into the shape of version N (same default, same rename, same calculation as the SQL migration), steps run in order from the file's version to the current one, and then the unchanged strict validation runs on the upgraded rows. So an upgraded file gets no looser treatment than a current one, and a restored file always ends up in the current shape.
+4. The commit that adds a migration must also: update `BACKUP_TABLES` (columns and every new constraint), add its upgrade step (an empty step with a comment for constraint-only migrations, so the decision is visible), and update the checks below.
+5. Tripwires (`npm run check:backup`): the column list is compared with the real database; `scripts/fixtures/backup-v5.json` (a real version 5 export, never regenerated) must still be accepted and restored. The day a column is added, the fixture check fails, which is the reminder. When a version has an upgrade step, its fixture check compares the upgraded rows with what the real migrations produce (see "What it takes to build the upgrade" below).
+
+**What it takes to build the upgrade (not built yet, there is nothing to upgrade)**
+- In `parseBackup`: after the header check, if `schemaVersion < appSchemaVersion`, run `BACKUP_UPGRADES[v+1] ... BACKUP_UPGRADES[app]` on a copy of `data.tables`, set the returned header's `schemaVersion` to the current one, then validate as now. About 30 lines.
+- Per column-changing migration: one pure function, usually 5 to 15 lines (add the column with its default to every row of a table, or rename a key, or drop it).
+- A fixture file per old version (the current one is `backup-v5.json`) and one check per step. The strongest check: load the old fixture into a database migrated only up to that old version, run the real remaining migrations, export with the current code, and compare with the upgraded fixture. That proves the upgrade step does exactly what the SQL migration does. About 40 lines once, then a fixture per version.
+- Total: roughly half a day for the mechanism and its test harness, then 15 to 30 minutes per later migration.
+- Alternative: no hand-written steps. Restore the old file into a temporary in-memory database created at the OLD schema, run the real migrations on it, and read the rows back out. No duplicated logic, but it needs the old column lists frozen per version (a copy of `BACKUP_TABLES` for each), old-schema validation, and a risk that a data migration chokes on invalid rows. Heavier; only worth it if there will be many column-changing migrations.

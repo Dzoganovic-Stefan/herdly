@@ -4,7 +4,7 @@
 import type { Backup } from '../db/backup';
 import { countsOfBackup, type BackupProblem, type DataCounts } from '../db/backupImport';
 import { t } from '../i18n';
-import { toIso } from './dates';
+import { daysBetween, toIso } from './dates';
 import { formatDay } from './format';
 
 // "46 krava, 45 dana mlijeka, 2 isplate"
@@ -38,4 +38,28 @@ export function problemText(problem: BackupProblem, appSchemaVersion: number): s
     case 'bad-link': reason = p.badLink(t.settings.backup.tableNames[problem.table], problem.row); break;
   }
   return `${reason} ${t.settings.backup.refusedSuffix}`;
+}
+
+// Whole days since the last successful export (never negative, even if the
+// phone's clock was moved back), or null when there was none.
+export function daysSinceBackup(lastExportedAt: string | null, today: string): number | null {
+  if (!lastExportedAt) return null;
+  const then = new Date(lastExportedAt);
+  if (Number.isNaN(then.getTime())) return null;
+  return Math.max(0, daysBetween(toIso(then), today));
+}
+
+// "Last copy: 3 days ago" / "No copy has been made yet."
+export function lastBackupText(lastExportedAt: string | null, today: string): string {
+  const days = daysSinceBackup(lastExportedAt, today);
+  const b = t.settings.backup;
+  if (days === null) return b.lastNever;
+  return days === 0 ? b.lastToday : b.lastDaysAgo(days);
+}
+
+// A backup older than this (or none) is shown in red.
+export const BACKUP_STALE_DAYS = 30;
+export function backupIsStale(lastExportedAt: string | null, today: string): boolean {
+  const days = daysSinceBackup(lastExportedAt, today);
+  return days === null || days > BACKUP_STALE_DAYS;
 }

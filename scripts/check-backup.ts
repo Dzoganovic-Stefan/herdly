@@ -11,6 +11,7 @@
 //  - fast-check: random damage to a good file never throws, and whatever the
 //    checker accepts can really be written to the database.
 
+import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import fc from 'fast-check';
 import appConfig from '../app.json';
@@ -25,7 +26,7 @@ import { migrate } from '../src/db/migrate';
 import { MIGRATIONS } from '../src/db/schema';
 import { seedSampleData } from '../src/db/seed';
 import { dictionaries, setLanguage } from '../src/i18n';
-import { problemText } from '../src/lib/backupText';
+import { backupIsStale, daysSinceBackup, lastBackupText, problemText } from '../src/lib/backupText';
 
 function openTestDb(): BackupDb & { raw: DatabaseSync } {
   const raw = new DatabaseSync(':memory:');
@@ -144,6 +145,59 @@ async function main() {
   other.raw.prepare("UPDATE settings SET language = 'en', farm_name = 'Old farm'").run();
   await restoreBackup(other, parsed.backup);
   check('data of the old phone is gone, the file is all there', snapshot(other), a);
+
+  // ---- The safety copy taken before an import can undo it ----
+  console.log('\n== safety copy before an import ==');
+  const phone = await freshDb(false);
+  phone.raw.prepare("INSERT INTO cows (ear_tag, breed, birth_date, status) VALUES (7001, 'Holstein', '2021-05-05', 'milking')").run();
+  phone.raw.prepare("INSERT INTO milk_entries (date, litres) VALUES ('2026-11-01', 310)").run();
+  const phoneBefore = snapshot(phone);
+  const safetyText = serializeBackup(await buildBackup(phone));   // what saveSafetyCopy writes
+  await restoreBackup(phone, parsed.backup);
+  check('after the import the phone holds the file, not the old data', snapshot(phone), a);
+  const safety = parseBackup(safetyText);
+  check('the safety copy is itself a valid backup', safety.ok, true);
+  if (safety.ok) await restoreBackup(phone, safety.backup);
+  check('restoring the safety copy brings back exactly what was lost', snapshot(phone), phoneBefore);
+
+  // ---- An older backup must keep working (tripwire for new migrations) ----
+  console.log('\n== backup made by schema version 5 ==');
+  // scripts/fixtures/backup-v5.json was exported by the app at schema version 5
+  // and is never regenerated. It must stay restorable by every later app version.
+  // The day a migration adds a column, this check FAILS: that is the reminder to
+  // write the upgrade step (docs/data-model.md, "Backups from older versions")
+  // and to change what this check expects.
+  const fixtureText = readFileSync('scripts/fixtures/backup-v5.json', 'utf8');
+  const fixture = parseBackup(fixtureText);
+  check('the version 5 file is accepted by this app', fixture.ok, true);
+  check('it really is version 5', fixture.ok && fixture.backup.header.schemaVersion, 5);
+  if (fixture.ok) {
+    const fromOld = await freshDb(false);
+    await restoreBackup(fromOld, fixture.backup);
+    check('restoring it gives the same rows as the file', snapshot(fromOld), fixture.backup.tables);
+    check('46 cows from the version 5 file', (await countsOfDatabase(fromOld)).cows, 46);
+  }
+
+  // ---- "Last copy" line ----
+  console.log('\n== last copy line ==');
+  check('days since: never', daysSinceBackup(null, '2026-11-30'), null);
+  check('days since: today', daysSinceBackup('2026-11-30T08:00:00.000Z', '2026-11-30'), 0);
+  check('days since: 3 days', daysSinceBackup('2026-11-27T12:00:00.000Z', '2026-11-30'), 3);
+  check('days since: clock moved back is 0, not negative', daysSinceBackup('2026-12-05T12:00:00.000Z', '2026-11-30'), 0);
+  check('days since: garbage is never', daysSinceBackup('yesterday', '2026-11-30'), null);
+  check('stale: never', backupIsStale(null, '2026-11-30'), true);
+  check('stale: 30 days is fine', backupIsStale('2026-10-31T12:00:00.000Z', '2026-11-30'), false);
+  check('stale: 31 days is stale', backupIsStale('2026-10-30T12:00:00.000Z', '2026-11-30'), true);
+  setLanguage('me');
+  check('me: never', lastBackupText(null, '2026-11-30'), 'Kopija još nije napravljena.');
+  check('me: today', lastBackupText('2026-11-30T08:00:00.000Z', '2026-11-30'), 'Posljednja kopija: danas');
+  check('me: 1 day', lastBackupText('2026-11-29T12:00:00.000Z', '2026-11-30'), 'Posljednja kopija: prije 1 dan');
+  check('me: 3 days', lastBackupText('2026-11-27T12:00:00.000Z', '2026-11-30'), 'Posljednja kopija: prije 3 dana');
+  check('me: 12 days', lastBackupText('2026-11-18T12:00:00.000Z', '2026-11-30'), 'Posljednja kopija: prije 12 dana');
+  setLanguage('en');
+  check('en: 1 day', lastBackupText('2026-11-29T12:00:00.000Z', '2026-11-30'), 'Last copy: 1 day ago');
+  check('en: 3 days', lastBackupText('2026-11-27T12:00:00.000Z', '2026-11-30'), 'Last copy: 3 days ago');
+  setLanguage('me');
 
   // ---- Refused files leave the data alone ----
   console.log('\n== refused files change nothing ==');

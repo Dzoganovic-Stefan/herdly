@@ -231,9 +231,16 @@ export const en = {
 
 It will be replaced by the copy made on ${date}: ${incoming}.
 
-This cannot be undone. To keep what is on the phone, cancel and save a copy first.`,
+Just before that, the app saves a copy of what is on the phone now, inside the app, so you can still send it afterwards. That copy is lost if the app is uninstalled.`,
       confirmButton: 'Delete and restore',
-      importDone: (date: string) => `Data restored from the copy of ${date}.`,
+      importDone: (date: string, safetyFile: string) =>
+        `Data restored from the copy of ${date}. What was on the phone before is saved inside the app as ${safetyFile}. To keep it, send it with the button below.`,
+      safetyFailed: 'The copy of the current data could not be saved first, so nothing was restored. Nothing on the phone was changed.',
+      safetyButton: 'Send the copy of the data from before the restore',
+      safetyNote: (fileName: string) => `Saved inside the app: ${fileName}. It is only on this phone; send it somewhere safe if you may need it.`,
+      lastNever: 'No copy has been made yet.',
+      lastToday: 'Last copy: today',
+      lastDaysAgo: (n: number) => `Last copy: ${n} ${n === 1 ? 'day' : 'days'} ago`,
       importFailed: 'Restoring failed. The data on the phone is as it was before.',
       // Shown after the reason a file was refused.
       refusedSuffix: 'Nothing on the phone was changed.',

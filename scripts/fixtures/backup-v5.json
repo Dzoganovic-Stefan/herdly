@@ -1,0 +1,1219 @@
+{
+ "header": {
+  "app": "herdly",
+  "formatVersion": 1,
+  "schemaVersion": 5,
+  "appVersion": "1.0.0",
+  "exportedAt": "2026-11-09T18:04:11.000Z"
+ },
+ "tables": {
+  "settings": [
+   {
+    "id": 1,
+    "farm_name": "Sunny Acres Farm",
+    "dairy_name": "Valley Dairy",
+    "price_per_litre_eur": 0.42,
+    "payment_period_days": 15,
+    "language": "me"
+   }
+  ],
+  "cows": [
+   {
+    "id": 1,
+    "ear_tag": 1001,
+    "breed": "Simmental",
+    "birth_date": "2020-06-25",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 2,
+    "ear_tag": 1002,
+    "breed": "Simmental",
+    "birth_date": "2023-05-19",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 3,
+    "ear_tag": 1003,
+    "breed": "Holstein",
+    "birth_date": "2020-04-12",
+    "mother_ear_tag": null,
+    "status": "dry",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 4,
+    "ear_tag": 1004,
+    "breed": "Simmental",
+    "birth_date": "2023-03-06",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 5,
+    "ear_tag": 1005,
+    "breed": "Holstein",
+    "birth_date": "2020-01-29",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 6,
+    "ear_tag": 1006,
+    "breed": "Simmental",
+    "birth_date": "2023-10-18",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 7,
+    "ear_tag": 1007,
+    "breed": "Simmental",
+    "birth_date": "2020-09-11",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 8,
+    "ear_tag": 1008,
+    "breed": "Holstein",
+    "birth_date": "2023-08-05",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 9,
+    "ear_tag": 1009,
+    "breed": "Simmental",
+    "birth_date": "2020-06-29",
+    "mother_ear_tag": null,
+    "status": "dry",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 10,
+    "ear_tag": 1010,
+    "breed": "Holstein",
+    "birth_date": "2023-05-23",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 11,
+    "ear_tag": 1011,
+    "breed": "Simmental",
+    "birth_date": "2020-04-16",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 12,
+    "ear_tag": 1012,
+    "breed": "Simmental",
+    "birth_date": "2023-03-10",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 13,
+    "ear_tag": 1013,
+    "breed": "Holstein",
+    "birth_date": "2020-02-02",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 14,
+    "ear_tag": 1014,
+    "breed": "Simmental",
+    "birth_date": "2023-10-22",
+    "mother_ear_tag": null,
+    "status": "dry",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 15,
+    "ear_tag": 1015,
+    "breed": "Holstein",
+    "birth_date": "2020-09-15",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 16,
+    "ear_tag": 1016,
+    "breed": "Simmental",
+    "birth_date": "2023-08-09",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 17,
+    "ear_tag": 1017,
+    "breed": "Simmental",
+    "birth_date": "2020-07-03",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 18,
+    "ear_tag": 1018,
+    "breed": "Holstein",
+    "birth_date": "2023-05-27",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 19,
+    "ear_tag": 1019,
+    "breed": "Simmental",
+    "birth_date": "2020-04-20",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 20,
+    "ear_tag": 1020,
+    "breed": "Holstein",
+    "birth_date": "2023-03-14",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 21,
+    "ear_tag": 1021,
+    "breed": "Simmental",
+    "birth_date": "2020-02-06",
+    "mother_ear_tag": null,
+    "status": "dry",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 22,
+    "ear_tag": 1022,
+    "breed": "Simmental",
+    "birth_date": "2023-10-26",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 23,
+    "ear_tag": 1023,
+    "breed": "Holstein",
+    "birth_date": "2020-09-19",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 24,
+    "ear_tag": 1024,
+    "breed": "Simmental",
+    "birth_date": "2023-08-13",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 25,
+    "ear_tag": 1025,
+    "breed": "Holstein",
+    "birth_date": "2020-07-07",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 26,
+    "ear_tag": 1026,
+    "breed": "Simmental",
+    "birth_date": "2023-05-31",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 27,
+    "ear_tag": 1027,
+    "breed": "Simmental",
+    "birth_date": "2020-04-24",
+    "mother_ear_tag": null,
+    "status": "dry",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 28,
+    "ear_tag": 1028,
+    "breed": "Holstein",
+    "birth_date": "2023-03-18",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 29,
+    "ear_tag": 1029,
+    "breed": "Simmental",
+    "birth_date": "2020-02-10",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 30,
+    "ear_tag": 1030,
+    "breed": "Holstein",
+    "birth_date": "2023-10-30",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 31,
+    "ear_tag": 1031,
+    "breed": "Simmental",
+    "birth_date": "2020-09-23",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 32,
+    "ear_tag": 1032,
+    "breed": "Simmental",
+    "birth_date": "2023-08-17",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 33,
+    "ear_tag": 1033,
+    "breed": "Holstein",
+    "birth_date": "2020-07-11",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 34,
+    "ear_tag": 1034,
+    "breed": "Simmental",
+    "birth_date": "2023-06-04",
+    "mother_ear_tag": null,
+    "status": "dry",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 35,
+    "ear_tag": 1035,
+    "breed": "Holstein",
+    "birth_date": "2020-04-28",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 36,
+    "ear_tag": 1036,
+    "breed": "Simmental",
+    "birth_date": "2023-03-22",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 37,
+    "ear_tag": 1037,
+    "breed": "Simmental",
+    "birth_date": "2020-02-14",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 38,
+    "ear_tag": 1038,
+    "breed": "Holstein",
+    "birth_date": "2023-11-03",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 39,
+    "ear_tag": 1039,
+    "breed": "Simmental",
+    "birth_date": "2020-09-27",
+    "mother_ear_tag": null,
+    "status": "dry",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 40,
+    "ear_tag": 1040,
+    "breed": "Holstein",
+    "birth_date": "2023-08-21",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 2,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 41,
+    "ear_tag": 1041,
+    "breed": "Simmental",
+    "birth_date": "2020-07-15",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 5,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 42,
+    "ear_tag": 1042,
+    "breed": "Simmental",
+    "birth_date": "2022-08-01",
+    "mother_ear_tag": null,
+    "status": "milking",
+    "group_name": null,
+    "calving_count": 3,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 43,
+    "ear_tag": 1043,
+    "breed": "Holstein",
+    "birth_date": "2026-06-09",
+    "mother_ear_tag": 1011,
+    "status": "young",
+    "group_name": null,
+    "calving_count": 0,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 44,
+    "ear_tag": 1044,
+    "breed": "Simmental",
+    "birth_date": "2026-03-09",
+    "mother_ear_tag": 1005,
+    "status": "young",
+    "group_name": null,
+    "calving_count": 0,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 45,
+    "ear_tag": 1045,
+    "breed": "Holstein",
+    "birth_date": "2025-12-09",
+    "mother_ear_tag": 1024,
+    "status": "young",
+    "group_name": null,
+    "calving_count": 0,
+    "left_on": null,
+    "left_reason": null
+   },
+   {
+    "id": 46,
+    "ear_tag": 1046,
+    "breed": "Simmental",
+    "birth_date": "2025-09-09",
+    "mother_ear_tag": 1006,
+    "status": "young",
+    "group_name": null,
+    "calving_count": 0,
+    "left_on": null,
+    "left_reason": null
+   }
+  ],
+  "milk_periods": [
+   {
+    "period_start": "2026-10-01",
+    "period_end": "2026-10-15",
+    "litres": 5610,
+    "price_per_litre_eur": 0.42,
+    "amount_due_eur": 2356.2
+   },
+   {
+    "period_start": "2026-10-16",
+    "period_end": "2026-10-31",
+    "litres": 6021,
+    "price_per_litre_eur": 0.42,
+    "amount_due_eur": 2528.82
+   }
+  ],
+  "breeding_events": [
+   {
+    "id": 1,
+    "cow_id": 2,
+    "date": "2026-04-25",
+    "method": "ai",
+    "expected_calving_date": "2027-02-02",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 2,
+    "cow_id": 3,
+    "date": "2026-02-11",
+    "method": "bull",
+    "expected_calving_date": "2026-11-21",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 3,
+    "cow_id": 6,
+    "date": "2026-05-10",
+    "method": "ai",
+    "expected_calving_date": "2027-02-17",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 4,
+    "cow_id": 8,
+    "date": "2026-05-28",
+    "method": "ai",
+    "expected_calving_date": "2027-03-07",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 5,
+    "cow_id": 9,
+    "date": "2026-02-19",
+    "method": "bull",
+    "expected_calving_date": "2026-11-29",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 6,
+    "cow_id": 10,
+    "date": "2026-06-14",
+    "method": "ai",
+    "expected_calving_date": "2027-03-24",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 7,
+    "cow_id": 13,
+    "date": "2026-06-29",
+    "method": "bull",
+    "expected_calving_date": "2027-04-08",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 8,
+    "cow_id": 14,
+    "date": "2026-02-27",
+    "method": "ai",
+    "expected_calving_date": "2026-12-07",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 9,
+    "cow_id": 19,
+    "date": "2026-07-19",
+    "method": "bull",
+    "expected_calving_date": "2027-04-28",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 10,
+    "cow_id": 21,
+    "date": "2026-03-12",
+    "method": "bull",
+    "expected_calving_date": "2026-12-20",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 11,
+    "cow_id": 24,
+    "date": "2026-08-08",
+    "method": "ai",
+    "expected_calving_date": "2027-05-18",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 12,
+    "cow_id": 27,
+    "date": "2026-03-26",
+    "method": "bull",
+    "expected_calving_date": "2027-01-03",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 13,
+    "cow_id": 30,
+    "date": "2026-08-23",
+    "method": "ai",
+    "expected_calving_date": "2027-06-02",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 14,
+    "cow_id": 32,
+    "date": "2026-09-07",
+    "method": "ai",
+    "expected_calving_date": "2027-06-17",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 15,
+    "cow_id": 34,
+    "date": "2026-04-03",
+    "method": "ai",
+    "expected_calving_date": "2027-01-11",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 16,
+    "cow_id": 36,
+    "date": "2026-09-25",
+    "method": "ai",
+    "expected_calving_date": "2027-07-05",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 17,
+    "cow_id": 38,
+    "date": "2026-10-07",
+    "method": "ai",
+    "expected_calving_date": "2027-07-17",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 18,
+    "cow_id": 39,
+    "date": "2026-04-10",
+    "method": "bull",
+    "expected_calving_date": "2027-01-18",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 19,
+    "cow_id": 40,
+    "date": "2026-10-19",
+    "method": "ai",
+    "expected_calving_date": "2027-07-29",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 20,
+    "cow_id": 41,
+    "date": "2026-10-27",
+    "method": "bull",
+    "expected_calving_date": "2027-08-06",
+    "confirmed_pregnant": 1
+   },
+   {
+    "id": 21,
+    "cow_id": 42,
+    "date": "2026-02-03",
+    "method": "bull",
+    "expected_calving_date": "2026-11-13",
+    "confirmed_pregnant": 1
+   }
+  ],
+  "calvings": [
+   {
+    "id": 1,
+    "cow_id": 1,
+    "date": "2026-07-19"
+   },
+   {
+    "id": 2,
+    "cow_id": 2,
+    "date": "2026-02-04"
+   },
+   {
+    "id": 3,
+    "cow_id": 3,
+    "date": "2025-11-13"
+   },
+   {
+    "id": 4,
+    "cow_id": 4,
+    "date": "2026-06-10"
+   },
+   {
+    "id": 5,
+    "cow_id": 5,
+    "date": "2026-03-09"
+   },
+   {
+    "id": 6,
+    "cow_id": 6,
+    "date": "2025-09-09"
+   },
+   {
+    "id": 7,
+    "cow_id": 7,
+    "date": "2026-05-02"
+   },
+   {
+    "id": 8,
+    "cow_id": 8,
+    "date": "2026-02-27"
+   },
+   {
+    "id": 9,
+    "cow_id": 9,
+    "date": "2025-11-11"
+   },
+   {
+    "id": 10,
+    "cow_id": 10,
+    "date": "2026-04-15"
+   },
+   {
+    "id": 11,
+    "cow_id": 11,
+    "date": "2026-06-09"
+   },
+   {
+    "id": 12,
+    "cow_id": 12,
+    "date": "2026-02-26"
+   },
+   {
+    "id": 13,
+    "cow_id": 13,
+    "date": "2026-03-31"
+   },
+   {
+    "id": 14,
+    "cow_id": 14,
+    "date": "2025-11-19"
+   },
+   {
+    "id": 15,
+    "cow_id": 15,
+    "date": "2026-01-18"
+   },
+   {
+    "id": 16,
+    "cow_id": 16,
+    "date": "2026-09-02"
+   },
+   {
+    "id": 17,
+    "cow_id": 17,
+    "date": "2026-08-20"
+   },
+   {
+    "id": 18,
+    "cow_id": 18,
+    "date": "2026-08-07"
+   },
+   {
+    "id": 19,
+    "cow_id": 19,
+    "date": "2026-04-10"
+   },
+   {
+    "id": 20,
+    "cow_id": 20,
+    "date": "2026-07-12"
+   },
+   {
+    "id": 21,
+    "cow_id": 21,
+    "date": "2026-01-01"
+   },
+   {
+    "id": 22,
+    "cow_id": 22,
+    "date": "2026-06-16"
+   },
+   {
+    "id": 23,
+    "cow_id": 23,
+    "date": "2026-06-03"
+   },
+   {
+    "id": 24,
+    "cow_id": 24,
+    "date": "2025-12-09"
+   },
+   {
+    "id": 25,
+    "cow_id": 25,
+    "date": "2026-05-08"
+   },
+   {
+    "id": 26,
+    "cow_id": 26,
+    "date": "2026-04-25"
+   },
+   {
+    "id": 27,
+    "cow_id": 27,
+    "date": "2026-01-05"
+   },
+   {
+    "id": 28,
+    "cow_id": 28,
+    "date": "2026-06-22"
+   },
+   {
+    "id": 29,
+    "cow_id": 29,
+    "date": "2026-03-17"
+   },
+   {
+    "id": 30,
+    "cow_id": 30,
+    "date": "2026-06-24"
+   },
+   {
+    "id": 31,
+    "cow_id": 31,
+    "date": "2026-02-19"
+   },
+   {
+    "id": 32,
+    "cow_id": 32,
+    "date": "2026-06-19"
+   },
+   {
+    "id": 33,
+    "cow_id": 33,
+    "date": "2026-01-24"
+   },
+   {
+    "id": 34,
+    "cow_id": 34,
+    "date": "2025-12-24"
+   },
+   {
+    "id": 35,
+    "cow_id": 35,
+    "date": "2026-08-26"
+   },
+   {
+    "id": 36,
+    "cow_id": 36,
+    "date": "2026-07-17"
+   },
+   {
+    "id": 37,
+    "cow_id": 37,
+    "date": "2026-07-31"
+   },
+   {
+    "id": 38,
+    "cow_id": 38,
+    "date": "2026-07-09"
+   },
+   {
+    "id": 39,
+    "cow_id": 39,
+    "date": "2025-12-31"
+   },
+   {
+    "id": 40,
+    "cow_id": 40,
+    "date": "2026-08-20"
+   },
+   {
+    "id": 41,
+    "cow_id": 41,
+    "date": "2026-08-18"
+   },
+   {
+    "id": 42,
+    "cow_id": 42,
+    "date": "2025-11-15"
+   }
+  ],
+  "heat_events": [
+   {
+    "id": 1,
+    "cow_id": 28,
+    "date": "2026-11-09"
+   },
+   {
+    "id": 2,
+    "cow_id": 28,
+    "date": "2026-10-19"
+   }
+  ],
+  "treatments": [
+   {
+    "id": 1,
+    "cow_id": 17,
+    "date": "2026-11-06",
+    "reason": "Mastitis",
+    "withdrawal_ends_on": "2026-11-11"
+   },
+   {
+    "id": 2,
+    "cow_id": 5,
+    "date": "2026-10-20",
+    "reason": "Hoof trimming",
+    "withdrawal_ends_on": null
+   },
+   {
+    "id": 3,
+    "cow_id": 33,
+    "date": "2026-09-25",
+    "reason": "Vaccination",
+    "withdrawal_ends_on": null
+   }
+  ],
+  "milk_entries": [
+   {
+    "id": 1,
+    "date": "2026-11-01",
+    "litres": 372
+   },
+   {
+    "id": 2,
+    "date": "2026-11-02",
+    "litres": 380
+   },
+   {
+    "id": 3,
+    "date": "2026-11-03",
+    "litres": 368
+   },
+   {
+    "id": 4,
+    "date": "2026-11-04",
+    "litres": 391
+   },
+   {
+    "id": 5,
+    "date": "2026-11-05",
+    "litres": 385
+   },
+   {
+    "id": 6,
+    "date": "2026-11-06",
+    "litres": 379
+   },
+   {
+    "id": 7,
+    "date": "2026-11-07",
+    "litres": 374
+   },
+   {
+    "id": 8,
+    "date": "2026-11-08",
+    "litres": 383
+   },
+   {
+    "id": 9,
+    "date": "2026-10-16",
+    "litres": 368
+   },
+   {
+    "id": 10,
+    "date": "2026-10-17",
+    "litres": 380
+   },
+   {
+    "id": 11,
+    "date": "2026-10-18",
+    "litres": 373
+   },
+   {
+    "id": 12,
+    "date": "2026-10-19",
+    "litres": 387
+   },
+   {
+    "id": 13,
+    "date": "2026-10-20",
+    "litres": 382
+   },
+   {
+    "id": 14,
+    "date": "2026-10-21",
+    "litres": 376
+   },
+   {
+    "id": 15,
+    "date": "2026-10-22",
+    "litres": 371
+   },
+   {
+    "id": 16,
+    "date": "2026-10-23",
+    "litres": 383
+   },
+   {
+    "id": 17,
+    "date": "2026-10-24",
+    "litres": 368
+   },
+   {
+    "id": 18,
+    "date": "2026-10-25",
+    "litres": 380
+   },
+   {
+    "id": 19,
+    "date": "2026-10-26",
+    "litres": 373
+   },
+   {
+    "id": 20,
+    "date": "2026-10-27",
+    "litres": 387
+   },
+   {
+    "id": 21,
+    "date": "2026-10-28",
+    "litres": 382
+   },
+   {
+    "id": 22,
+    "date": "2026-10-29",
+    "litres": 376
+   },
+   {
+    "id": 23,
+    "date": "2026-10-30",
+    "litres": 371
+   },
+   {
+    "id": 24,
+    "date": "2026-10-31",
+    "litres": 364
+   },
+   {
+    "id": 25,
+    "date": "2026-10-01",
+    "litres": 366
+   },
+   {
+    "id": 26,
+    "date": "2026-10-02",
+    "litres": 378
+   },
+   {
+    "id": 27,
+    "date": "2026-10-03",
+    "litres": 371
+   },
+   {
+    "id": 28,
+    "date": "2026-10-04",
+    "litres": 385
+   },
+   {
+    "id": 29,
+    "date": "2026-10-05",
+    "litres": 380
+   },
+   {
+    "id": 30,
+    "date": "2026-10-06",
+    "litres": 374
+   },
+   {
+    "id": 31,
+    "date": "2026-10-07",
+    "litres": 369
+   },
+   {
+    "id": 32,
+    "date": "2026-10-08",
+    "litres": 381
+   },
+   {
+    "id": 33,
+    "date": "2026-10-09",
+    "litres": 366
+   },
+   {
+    "id": 34,
+    "date": "2026-10-10",
+    "litres": 378
+   },
+   {
+    "id": 35,
+    "date": "2026-10-11",
+    "litres": 371
+   },
+   {
+    "id": 36,
+    "date": "2026-10-12",
+    "litres": 385
+   },
+   {
+    "id": 37,
+    "date": "2026-10-13",
+    "litres": 380
+   },
+   {
+    "id": 38,
+    "date": "2026-10-14",
+    "litres": 374
+   },
+   {
+    "id": 39,
+    "date": "2026-10-15",
+    "litres": 352
+   }
+  ],
+  "payments_received": [
+   {
+    "id": 1,
+    "period_start": "2026-10-16",
+    "paid_on": "2026-11-02",
+    "amount_eur": 2528.82
+   },
+   {
+    "id": 2,
+    "period_start": "2026-10-01",
+    "paid_on": "2026-10-17",
+    "amount_eur": 2356.2
+   }
+  ]
+ }
+}

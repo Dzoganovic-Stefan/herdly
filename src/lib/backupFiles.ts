@@ -26,8 +26,21 @@ function removeOldBackupFiles(): void {
   }
 }
 
+// Opens the share sheet for a file. Throws 'share-unavailable' when the phone cannot share files.
+async function shareJsonFile(file: File): Promise<void> {
+  if (!(await Sharing.isAvailableAsync())) throw new Error('share-unavailable');
+  // Resolves when the share sheet closes (Android may resolve earlier), so a
+  // cache file is deleted at the next export, not here: a share target may still be reading it.
+  await Sharing.shareAsync(file.uri, {
+    mimeType: 'application/json',
+    UTI: 'public.json',
+    dialogTitle: t.settings.backup.shareTitle,
+  });
+}
+
 // Builds the backup, writes it to the app's cache and opens the share sheet.
-// Returns the file name. Throws 'share-unavailable' when the phone cannot share files.
+// Returns the file name. "Last backup" is recorded only after the share sheet
+// opened without an error (we cannot know what the user did in it).
 export async function exportBackup(db: BackupDb): Promise<string> {
   if (!(await Sharing.isAvailableAsync())) throw new Error('share-unavailable');
 
@@ -39,14 +52,79 @@ export async function exportBackup(db: BackupDb): Promise<string> {
   file.create({ overwrite: true });
   file.write(serializeBackup(backup));
 
-  // Resolves when the share sheet closes (Android may resolve earlier), so the
-  // file is deleted at the next export, not here: a share target may still be reading it.
-  await Sharing.shareAsync(file.uri, {
-    mimeType: 'application/json',
-    UTI: 'public.json',
-    dialogTitle: t.settings.backup.shareTitle,
-  });
+  await shareJsonFile(file);
+  writeLastExport(backup.header.exportedAt);
   return fileName;
+}
+
+// ---- Last export ------------------------------------------------------------------
+// Kept in a small file, NOT in the database: restoring an old backup replaces
+// the whole database, and that must not make "last backup" jump back in time.
+const STATE_FILE = 'backup-state.json';
+
+export function readLastExport(): string | null {
+  try {
+    const file = new File(Paths.document, STATE_FILE);
+    if (!file.exists) return null;
+    const value = JSON.parse(file.textSync()).lastExportedAt;
+    return typeof value === 'string' && !Number.isNaN(Date.parse(value)) ? value : null;
+  } catch {
+    return null; // unreadable state is the same as "never"
+  }
+}
+
+function writeLastExport(exportedAt: string): void {
+  try {
+    const file = new File(Paths.document, STATE_FILE);
+    file.create({ overwrite: true });
+    file.write(JSON.stringify({ lastExportedAt: exportedAt }));
+  } catch {
+    // The backup itself worked; only the "N days ago" line stays old.
+  }
+}
+
+// ---- Safety copy before a restore ---------------------------------------------------
+// A full copy of what is on the phone, written right before an import replaces
+// it. It lives in the app's DOCUMENT folder (the cache can be emptied by the
+// system at any time), one file at a time: a newer one replaces the older one.
+const SAFETY_FILE = /^herdly-before-restore-.*\.json$/;
+
+function safetyCopies(): File[] {
+  try {
+    return Paths.document.list().filter((item): item is File => item instanceof File && SAFETY_FILE.test(item.name));
+  } catch {
+    return [];
+  }
+}
+
+// Writes the safety copy and returns its file name. Throws when it cannot be
+// written: the caller must then NOT go on with the import.
+export async function saveSafetyCopy(db: BackupDb): Promise<string> {
+  const backup = await buildBackup(db);
+  const fileName = `herdly-before-restore-${todayIso()}.json`;
+  const old = safetyCopies();
+
+  const file = new File(Paths.document, fileName);
+  file.create({ overwrite: true });
+  file.write(serializeBackup(backup));
+  // Written and present: only now remove the older one(s).
+  if (!file.exists) throw new Error('safety-copy-missing');
+  for (const item of old) {
+    if (item.name !== fileName) { try { item.delete(); } catch { /* keep it */ } }
+  }
+  return fileName;
+}
+
+// Name of the safety copy that is on the phone, or null.
+export function findSafetyCopy(): string | null {
+  return safetyCopies()[0]?.name ?? null;
+}
+
+// Opens the share sheet for the safety copy.
+export async function shareSafetyCopy(): Promise<void> {
+  const file = safetyCopies()[0];
+  if (!file) throw new Error('no-safety-copy');
+  await shareJsonFile(file);
 }
 
 // Lets the user pick a file and checks it. Nothing is written to the database:
