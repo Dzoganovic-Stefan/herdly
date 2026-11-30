@@ -21,8 +21,15 @@ No app behaviour changed.
 
 Ordered by importance.
 
-### D1. Backup: build export and import (strongly recommended before the family uses it)
-See "Data loss" and "Proposed export" below. Needs a yes/no from you and a decision on the format.
+### D1. Backup: build export and import (DONE 2026-11-30)
+Built as proposed in "Proposed export" below, with these differences from the proposal:
+- **Where**: Settings > Backup, in the release build (not behind `__DEV__`). Export is "Save a copy of my data"; import is "Restore data from a copy", set apart as "File to phone" with an outline button, away from the developer section.
+- **File**: `{ "header": { app, formatVersion, schemaVersion, appVersion, exportedAt }, "tables": { ... } }`, named `herdly-<date>.json`. The header comes first.
+- **No new permissions**: `expo-file-system`, `expo-sharing` and `expo-document-picker` use the system share sheet and file picker. The app does not go online; sharing is Android sending the file. (The `expo-sharing` config plugin that `expo install` added to `app.json` was removed again: it is only for *receiving* shares into the app, which we do not want.)
+- **Import is validated by code, not by the database** (this is the D5 gap): header, schema version (newer refused, and anything below 5), shape of every row (exact columns, types, ranges, real dates, closed lists), uniqueness and links between tables, file size. Then one transaction. `scripts/check-backup.ts` (part of `npm run check:all`) covers a seeded round trip table by table, truncated / newer-schema / unrelated / hand-edited files with the data untouched, a write that fails halfway (rolled back), and random damage with fast-check.
+- **Not done** (from the proposal): the "Last backup" line, the Home reminder after 30 days, and the automatic safety export before an import. The confirmation lists what will be lost instead. Say if you want them.
+- **Cache copies**: the exported file sits in the app's cache until the next export; the picker's copy of an imported file is deleted right after reading. Both are inside the app's private folder.
+- Not tested on a real phone from here: export -> share -> uninstall -> reinstall -> import. Do that once before relying on it.
 
 ### D2. The Android app id and the signing key are permanent
 `app.json` has no `android.package`. Expo invents one on the first build. Two facts matter for the data:
@@ -56,6 +63,8 @@ Checked by writing bad rows straight into a fresh database (probe run, 2026-11-2
 Everything that is a closed list is enforced by the database: breed, status, method, left reason, language, one settings row, one milk entry per day, unique ear tags (also against animals that left), payment amount above 0, and foreign keys from every event table to `cows` and from payments to periods.
 
 Adding the missing CHECKs needs a migration that rebuilds tables (SQLite cannot add a CHECK to an existing column). It is doable but touches every table holding real data, so I did not do it blind. Recommendation: do it together with the import (D1), because an import is the one write path that bypasses the forms, and the safest import is "insert inside the same constraints".
+
+**Update 2026-11-30:** the import (D1) now validates every one of the gaps in this table itself (negative or text litres, bad dates, ear tag 0, price and period out of range, own-mother), so a backup file cannot bring bad values in. The database itself still does not enforce them for other write paths; the CHECK migration is still open.
 
 ### D6. A failed update has no safety copy and no error screen
 Each migration runs in a transaction, so a failing one rolls back and the data stays as it was. But the app does not copy the database before migrating, and if the database fails to open, `SQLiteProvider` has no error handling, so the user would see a crash or blank screen with no explanation. Cheap fix once the export exists: copy `herdly.db` to `herdly-before-v<N>.db` before a migration, and show a plain "could not open the herd data, please contact..." screen. Small, but it changes start-up, so it is your call.

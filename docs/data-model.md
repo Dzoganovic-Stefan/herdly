@@ -68,3 +68,15 @@ Settings > Backup writes the whole database as one JSON file, `herdly-2026-11-30
 - Every table is written with every column, rows ordered by id (`milk_periods` by `period_start`), ids kept so the links between rows survive. Animals that have left are included.
 - `BACKUP_TABLES` in `src/db/backup.ts` lists the columns and the rules for each. **When a migration adds or changes a column, update that list too**; `npm run check:backup` compares it with the real database.
 
+### Import
+
+Settings > Backup > "Restore data from a copy" **replaces everything**; there is no merge (two herds have no obvious right answer, and merging would quietly corrupt data). Code: `src/db/backupImport.ts`.
+
+1. **Header**: must exist, `app` must be `herdly`, `formatVersion` must be 1, `schemaVersion` must be a whole number from 5 (the first version with all nine tables) up to this app's version. A **newer** schema version is refused: a backup from a future app cannot be trusted. An older one is accepted.
+2. **Shape**: every table must be present and a list; `settings` has exactly one row; every row is an object with exactly the listed columns (a missing or extra column is refused) and each value passes the rules in `BACKUP_TABLES` (whole numbers in range, e.g. litres 0-9999; prices above 0; real calendar dates between 1900 and 2100; closed lists such as breed, status, method, language; text length in characters, names not empty). The database is NOT relied on for this.
+3. **Links**: ids, ear tags, milk days and period starts are unique; every breeding, calving, heat and treatment row points at a cow in the file; every payment points at a period in the file; no cow is her own mother; `left_on` and `left_reason` are both set or both empty; a period does not end before it starts.
+4. **Write**: one transaction. All tables are emptied (children first, `settings` last), the auto-increment counters are reset, and every row is inserted with its original id. If anything fails, SQLite rolls back and the old data is untouched.
+5. Files over 20 MB or 200,000 rows in one table are refused unread/unchecked.
+
+When a migration changes a table, update `BACKUP_TABLES`, and decide how a backup of the previous version fills the new column (today only `schemaVersion` 5 exists, so every accepted file has every column).
+

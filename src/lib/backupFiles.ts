@@ -3,9 +3,11 @@
 // Android/iOS sending the file where the user chooses (message, mail, Drive...).
 // Everything that decides WHAT is in the file lives in src/db/backup.ts.
 
+import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { backupFileName, buildBackup, serializeBackup, type BackupDb } from '../db/backup';
+import { MAX_BACKUP_BYTES, parseBackup, type ParseResult } from '../db/backupImport';
 import { t } from '../i18n';
 import { todayIso } from './dates';
 
@@ -45,4 +47,26 @@ export async function exportBackup(db: BackupDb): Promise<string> {
     dialogTitle: t.settings.backup.shareTitle,
   });
   return fileName;
+}
+
+// Lets the user pick a file and checks it. Nothing is written to the database:
+// that happens only after the user confirms (restoreBackup in src/db/backupImport.ts).
+// Returns null when the user closes the picker without choosing.
+export async function pickBackup(): Promise<ParseResult | null> {
+  // '*/*' on purpose: a file sent through a messenger often arrives with the
+  // wrong type (text/plain or octet-stream). parseBackup does the real checking.
+  const picked = await DocumentPicker.getDocumentAsync({ type: '*/*', multiple: false, copyToCacheDirectory: true });
+  if (picked.canceled) return null;
+  const asset = picked.assets[0];
+  if (asset.size != null && asset.size > MAX_BACKUP_BYTES) return { ok: false, problem: { code: 'too-big' } };
+
+  const copy = new File(asset.uri);
+  try {
+    return parseBackup(await copy.text());
+  } catch {
+    return { ok: false, problem: { code: 'unreadable' } };
+  } finally {
+    // The picker's copy holds the whole herd; do not leave it in the cache.
+    try { copy.delete(); } catch { /* already gone */ }
+  }
 }

@@ -230,6 +230,48 @@ export const me: Strings = {
       exportFailed: 'Kopija nije napravljena. Pokušajte ponovo.',
       shareUnavailable: 'Ovaj telefon ne može slati fajlove iz aplikacije.',
       shareTitle: 'Sačuvaj kopiju Herdly podataka',
+      importHeading: 'Iz fajla na telefon',
+      importButton: 'Vrati podatke iz kopije',
+      importNote: 'Izaberite kopiju koju ste ranije sačuvali. Ona ZAMJENJUJE sve na ovom telefonu onim što je u fajlu. Prvo ćete morati da potvrdite.',
+      importing: 'Vraćam podatke…',
+      counts: (cows, milkDays, payments) =>
+        `${cows} ${plural(cows, 'krava', 'krave', 'krava')}, ${milkDays} ${plural(milkDays, 'dan', 'dana', 'dana')} mlijeka, ${payments} ${plural(payments, 'isplata', 'isplate', 'isplata')}`,
+      confirmTitle: 'Zamijeniti sve na ovom telefonu?',
+      confirmBody: (now, incoming, date) =>
+        `Sve što je sada na ovom telefonu biće OBRISANO: ${now}.
+
+Zamijeniće ga kopija od ${date}: ${incoming}.
+
+Ovo se ne može poništiti. Ako želite da sačuvate ovo što je na telefonu, odustanite i prvo sačuvajte kopiju.`,
+      confirmButton: 'Obriši i vrati',
+      importDone: (date) => `Podaci su vraćeni iz kopije od ${date}.`,
+      importFailed: 'Vraćanje nije uspjelo. Podaci na telefonu su ostali kakvi su bili.',
+      // Shown after the reason a file was refused.
+      refusedSuffix: 'Na telefonu ništa nije promijenjeno.',
+      problems: {
+        unreadable: 'Fajl se ne može pročitati.',
+        tooBig: 'Fajl je mnogo prevelik da bi bio Herdly kopija.',
+        notJson: 'Fajl je oštećen ili nepotpun (možda nije do kraja sačuvan ili poslat).',
+        notBackup: 'Ovo nije kopija Herdly podataka.',
+        unknownFormat: 'Ovaj fajl je napravljen na način koji ova verzija aplikacije ne razumije.',
+        newerSchema: (fileVersion, appVersion) =>
+          `Ovu kopiju je napravila novija verzija aplikacije (verzija podataka ${fileVersion}; ova aplikacija ima ${appVersion}). Prvo ažurirajte aplikaciju.`,
+        badTable: (table) => `U kopiji nedostaju podaci ili su pogrešni: ${table}.`,
+        badRow: (table, row) => `U kopiji je pogrešan unos: ${table}, red ${row}.`,
+        badLink: (table, row) => `U kopiji su unosi koji se ne slažu međusobno: ${table}, red ${row}.`,
+      },
+      // Names of the tables, for the messages above.
+      tableNames: {
+        settings: 'podešavanja',
+        cows: 'krave',
+        breeding_events: 'parenja',
+        calvings: 'telenja',
+        heat_events: 'bukanja',
+        treatments: 'liječenja',
+        milk_entries: 'dani mlijeka',
+        milk_periods: 'periodi isplate',
+        payments_received: 'primljene isplate',
+      },
     },
     developer: {
       title: 'Za programere',

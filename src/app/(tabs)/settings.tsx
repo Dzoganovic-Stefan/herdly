@@ -7,9 +7,12 @@ import { Button } from '../../components/Button';
 import { Field, inputStyle } from '../../components/Sheet';
 import { useTabBarSpace } from '../../hooks/useTabBarSpace';
 import { ChoiceChip } from '../../components/ChoiceChip';
-import { exportBackup } from '../../lib/backupFiles';
+import { APP_SCHEMA_VERSION, type Backup } from '../../db/backup';
+import { countsOfDatabase, restoreBackup } from '../../db/backupImport';
+import { exportBackup, pickBackup } from '../../lib/backupFiles';
+import { backupDay, confirmBody, problemText } from '../../lib/backupText';
 import { snapshotFinishedPeriods } from '../../db/milkQueries';
-import { loadSettings, saveLanguage, saveSettings } from '../../db/settingsQueries';
+import { loadLanguage, loadSettings, saveLanguage, saveSettings } from '../../db/settingsQueries';
 import { resetSampleData, wipeAllData } from '../../db/seed';
 import { LANGUAGES, setLanguage, t, useLanguage, type Language } from '../../i18n';
 import { todayIso } from '../../lib/dates';
@@ -118,6 +121,48 @@ export default function SettingsScreen() {
     }
   }
 
+  // "Restore from a copy": pick a file, check it completely, show what will be
+  // lost, and only then replace everything. A refused file changes nothing.
+  async function importData() {
+    setBackupBusy(true);
+    setBackupMessage(null);
+    try {
+      const result = await pickBackup();
+      if (!result) return; // closed the picker
+      if (!result.ok) {
+        setBackupMessage({ text: problemText(result.problem, APP_SCHEMA_VERSION), good: false });
+        return;
+      }
+      const current = await countsOfDatabase(db);
+      Alert.alert(t.settings.backup.confirmTitle, confirmBody(current, result.backup, todayIso()), [
+        { text: t.common.cancel, style: 'cancel' },
+        { text: t.settings.backup.confirmButton, style: 'destructive', onPress: () => replaceWith(result.backup) },
+      ]);
+    } catch {
+      setBackupMessage({ text: t.settings.backup.importFailed, good: false });
+    } finally {
+      setBackupBusy(false);
+    }
+  }
+
+  async function replaceWith(backup: Backup) {
+    setBackupBusy(true);
+    setBackupMessage({ text: t.settings.backup.importing, good: true });
+    try {
+      await restoreBackup(db, backup);
+      // The copy has its own language and settings: switch to them, then reload
+      // the form. The other tabs reload their data when they come into focus.
+      setLanguage(await loadLanguage(db));
+      await load();
+      setBackupMessage({ text: t.settings.backup.importDone(backupDay(backup, todayIso())), good: true });
+    } catch {
+      // The transaction was rolled back: the old data is still there.
+      setBackupMessage({ text: t.settings.backup.importFailed, good: false });
+    } finally {
+      setBackupBusy(false);
+    }
+  }
+
   // Ask first, then run the destructive action, then show the new settings.
   function confirmThen(title: string, body: string, action: () => Promise<void>) {
     Alert.alert(title, body, [
@@ -214,6 +259,14 @@ export default function SettingsScreen() {
             <Text style={styles.languageLabel}>{t.settings.backup.exportHeading}</Text>
             <Button label={t.settings.backup.exportButton} onPress={exportData} disabled={backupBusy} />
             <Text style={styles.note}>{t.settings.backup.exportNote}</Text>
+
+            {/* The opposite direction, set apart with its own heading and an
+                outline button, so the two cannot be mixed up. */}
+            <View style={styles.importBlock}>
+              <Text style={styles.languageLabel}>{t.settings.backup.importHeading}</Text>
+              <Button variant="outline" label={t.settings.backup.importButton} onPress={importData} disabled={backupBusy} />
+              <Text style={styles.note}>{t.settings.backup.importNote}</Text>
+            </View>
             {backupMessage && (
               <Text
                 style={backupMessage.good ? styles.savedText : styles.error}
@@ -278,6 +331,7 @@ const styles = StyleSheet.create({
   error: { fontFamily: fonts.bodySemi, fontSize: fontSizes.body, color: status.danger.text },
   savedText: { fontFamily: fonts.bodyBold, fontSize: fontSizes.body, color: status.good.text, textAlign: 'center' },
   section: { gap: 12, marginTop: 24, paddingTop: 20, borderTopWidth: 1, borderTopColor: colors.divider },
+  importBlock: { gap: 12, marginTop: 8 },
   developer: { gap: 12, marginTop: 24, paddingTop: 20, borderTopWidth: 1, borderTopColor: colors.divider },
   sectionTitle: { fontFamily: fonts.bodyBold, fontSize: fontSizes.sectionTitle, color: colors.ink },
   note: { fontFamily: fonts.bodyMedium, fontSize: fontSizes.body, color: colors.muted },

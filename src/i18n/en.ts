@@ -219,6 +219,48 @@ export const en = {
       exportFailed: 'The copy could not be made. Try again.',
       shareUnavailable: 'This phone cannot send files from the app.',
       shareTitle: 'Save a copy of the Herdly data',
+      importHeading: 'File to phone',
+      importButton: 'Restore data from a copy',
+      importNote: 'Pick a copy you saved earlier. It REPLACES everything on this phone with what is in that file. You are asked to confirm first.',
+      importing: 'Restoring…',
+      counts: (cows: number, milkDays: number, payments: number) =>
+        `${cows} ${cows === 1 ? 'cow' : 'cows'}, ${milkDays} ${milkDays === 1 ? 'day' : 'days'} of milk, ${payments} ${payments === 1 ? 'payment' : 'payments'}`,
+      confirmTitle: 'Replace everything on this phone?',
+      confirmBody: (now: string, incoming: string, date: string) =>
+        `Everything on this phone will be DELETED: ${now}.
+
+It will be replaced by the copy made on ${date}: ${incoming}.
+
+This cannot be undone. To keep what is on the phone, cancel and save a copy first.`,
+      confirmButton: 'Delete and restore',
+      importDone: (date: string) => `Data restored from the copy of ${date}.`,
+      importFailed: 'Restoring failed. The data on the phone is as it was before.',
+      // Shown after the reason a file was refused.
+      refusedSuffix: 'Nothing on the phone was changed.',
+      problems: {
+        unreadable: 'The file could not be read.',
+        tooBig: 'The file is far too big to be a Herdly copy.',
+        notJson: 'The file is damaged or incomplete (it may not have been fully saved or sent).',
+        notBackup: 'This file is not a copy of Herdly data.',
+        unknownFormat: 'This file was made in a way this version of the app does not understand.',
+        newerSchema: (fileVersion: number, appVersion: number) =>
+          `This copy was made by a newer version of the app (data version ${fileVersion}; this app has ${appVersion}). Update the app first.`,
+        badTable: (table: string) => `The copy is missing data or has wrong data in: ${table}.`,
+        badRow: (table: string, row: number) => `The copy has a wrong entry in: ${table}, row ${row}.`,
+        badLink: (table: string, row: number) => `The copy has entries that do not fit together in: ${table}, row ${row}.`,
+      },
+      // Names of the tables, for the messages above.
+      tableNames: {
+        settings: 'settings',
+        cows: 'cows',
+        breeding_events: 'breeding',
+        calvings: 'calvings',
+        heat_events: 'heats',
+        treatments: 'treatments',
+        milk_entries: 'milk days',
+        milk_periods: 'payment periods',
+        payments_received: 'payments received',
+      },
     },
     developer: {
       title: 'Developer',
