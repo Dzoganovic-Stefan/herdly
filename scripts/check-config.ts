@@ -2,7 +2,9 @@
 // The release setup is only configuration, so a typo would not show until a
 // build is on the family's phone. This reads app.json, app.config.js, eas.json
 // and .gitignore and checks the promises made in docs/release.md:
-//  - the app id is com.dzoganovic.herdly (permanent, see docs/release.md);
+//  - the real app id is com.dzoganovic.herdly (permanent, see docs/release.md),
+//    used by preview and production only; development is a separate app
+//    (com.dzoganovic.herdly.dev, own name, own database);
 //  - INTERNET is removed in preview and production, and ONLY there;
 //  - nothing in src/ talks to the network (the reason removing INTERNET is safe);
 //  - signing keys cannot be committed;
@@ -32,12 +34,12 @@ const eas = JSON.parse(read('eas.json'));
 // app.config.js is plain CommonJS; run it the way Expo does.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const makeConfig = require('../app.config.js') as (ctx: { config: typeof appJson }) => typeof appJson;
-function configWith(blockInternet: string | undefined) {
-  const before = process.env.HERDLY_BLOCK_INTERNET;
-  if (blockInternet === undefined) delete process.env.HERDLY_BLOCK_INTERNET;
-  else process.env.HERDLY_BLOCK_INTERNET = blockInternet;
+function configWith(variant: string | undefined) {
+  const before = process.env.HERDLY_VARIANT;
+  if (variant === undefined) delete process.env.HERDLY_VARIANT;
+  else process.env.HERDLY_VARIANT = variant;
   try { return makeConfig({ config: appJson }); }
-  finally { if (before === undefined) delete process.env.HERDLY_BLOCK_INTERNET; else process.env.HERDLY_BLOCK_INTERNET = before; }
+  finally { if (before === undefined) delete process.env.HERDLY_VARIANT; else process.env.HERDLY_VARIANT = before; }
 }
 
 function sourceFiles(dir: string): string[] {
@@ -63,35 +65,59 @@ function openTestDb() {
 }
 
 async function main() {
+  const REAL = 'com.dzoganovic.herdly';
   console.log('\n== identity ==');
-  check('android.package', appJson.android.package, 'com.dzoganovic.herdly');
-  check('ios.bundleIdentifier', appJson.ios.bundleIdentifier, 'com.dzoganovic.herdly');
+  check('app.json holds the real android.package', appJson.android.package, REAL);
+  check('app.json holds the real ios.bundleIdentifier', appJson.ios.bundleIdentifier, REAL);
   check('no hand-written versionCode (EAS counts it, see eas.json)', appJson.android.versionCode, undefined);
   check('Android backup is switched on, written out (not left to a default)', appJson.android.allowBackup, true);
+
+  const release = configWith('release');
+  const dev = configWith('development');
+  check('release: android.package is the real one', release.android.package, REAL);
+  check('release: ios.bundleIdentifier is the real one', release.ios.bundleIdentifier, REAL);
+  check('release: name', release.name, 'Herdly');
+  check('release: scheme', release.scheme, 'herdly');
+  check('development: android.package ends in .dev', dev.android.package, `${REAL}.dev`);
+  check('development: ios.bundleIdentifier ends in .dev', dev.ios.bundleIdentifier, `${REAL}.dev`);
+  check('development: its own name, so the icons can be told apart', dev.name, 'Herdly Dev');
+  check('development: its own link scheme', dev.scheme, 'herdly-dev');
+  check('the two ids differ', release.android.package !== dev.android.package, true);
+  // Safe side: nothing set, or a typo, must never produce the real id.
+  check('no variable set: development id', configWith(undefined).android.package, `${REAL}.dev`);
+  check('a typo ("relase") is development, not the real app', configWith('relase').android.package, `${REAL}.dev`);
+  check('"1" is not "release" either', configWith('1').android.package, `${REAL}.dev`);
 
   console.log('\n== eas.json profiles ==');
   const { development, preview, production } = eas.build;
   check('development: dev client', development.developmentClient, true);
   check('development: internal APK', [development.distribution, development.android.buildType], ['internal', 'apk']);
-  check('development: does NOT block INTERNET', development.env?.HERDLY_BLOCK_INTERNET, undefined);
+  check('development: variant', development.env?.HERDLY_VARIANT, 'development');
   check('preview: internal APK', [preview.distribution, preview.android.buildType], ['internal', 'apk']);
-  check('preview: blocks INTERNET', preview.env?.HERDLY_BLOCK_INTERNET, '1');
+  check('preview: release variant (real id, no INTERNET)', preview.env?.HERDLY_VARIANT, 'release');
   check('preview: not a dev client', preview.developmentClient, undefined);
   check('production: app bundle', production.android.buildType, 'app-bundle');
-  check('production: blocks INTERNET', production.env?.HERDLY_BLOCK_INTERNET, '1');
+  check('production: release variant (real id, no INTERNET)', production.env?.HERDLY_VARIANT, 'release');
   check('preview and production count the version up', [preview.autoIncrement, production.autoIncrement], [true, true]);
   check('version numbers are kept by EAS', eas.cli.appVersionSource, 'remote');
+  check('the old HERDLY_BLOCK_INTERNET variable is gone from eas.json', JSON.stringify(eas).includes('HERDLY_BLOCK_INTERNET'), false);
+  // What each profile really produces, going through eas.json's own env.
+  check('preview builds the real id', configWith(preview.env.HERDLY_VARIANT).android.package, REAL);
+  check('production builds the real id', configWith(production.env.HERDLY_VARIANT).android.package, REAL);
+  check('development builds the .dev id', configWith(development.env.HERDLY_VARIANT).android.package, `${REAL}.dev`);
 
   console.log('\n== permissions (the intent) ==');
-  const without = configWith(undefined).android.blockedPermissions as string[];
-  const withBlock = configWith('1').android.blockedPermissions as string[];
+  const without = dev.android.blockedPermissions as string[];
+  const withBlock = release.android.blockedPermissions as string[];
   check('development keeps INTERNET', without.includes(INTERNET), false);
   check('preview/production remove INTERNET', withBlock.includes(INTERNET), true);
   for (const permission of appJson.android.blockedPermissions as string[]) {
     check(`${permission} is removed in both`, without.includes(permission) && withBlock.includes(permission), true);
   }
   check('only INTERNET differs between the two', withBlock.filter((p) => !without.includes(p)), [INTERNET]);
-  check('everything else in the config is untouched', { ...configWith('1'), android: undefined }, { ...appJson, android: undefined });
+  const strip = (c: typeof appJson) => ({ ...c, name: 0, scheme: 0, ios: { ...c.ios, bundleIdentifier: 0 }, android: { ...c.android, package: 0, blockedPermissions: 0 } });
+  check('everything else in the config is untouched (release)', strip(release), strip(appJson));
+  check('everything else in the config is untouched (development)', strip(dev), strip(appJson));
 
   console.log('\n== the app does not need the network ==');
   const online = /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|axios|https?:\/\//;

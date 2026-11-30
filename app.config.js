@@ -1,23 +1,37 @@
-// Expo reads app.json first and then passes it to this function. We only add
-// one thing that app.json cannot say: whether the INTERNET permission is removed.
+// Expo reads app.json first and then passes it to this function. app.json holds
+// the REAL app (id com.dzoganovic.herdly). This function only changes what
+// differs between a development build and a release build.
 //
-// - development build: INTERNET stays (the dev client talks to Metro on the PC).
-// - preview and production builds: INTERNET is removed. eas.json sets
-//   HERDLY_BLOCK_INTERNET=1 for those two profiles. The app never goes online
-//   (see docs/release.md for what was checked).
+// HERDLY_VARIANT is set per profile in eas.json:
+//   "release"     (preview and production): the real app. Real id, name
+//                 "Herdly", and the INTERNET permission is removed (the app
+//                 never goes online, see docs/release.md).
+//   anything else (the development profile, and a local `expo start` or
+//   `expo prebuild` where nothing is set): a SEPARATE app. Id ends in ".dev",
+//   name "Herdly Dev", its own link scheme, INTERNET kept (the dev client
+//   talks to Metro on the PC). It has its own database, so it can never touch
+//   real farm data. The real id needs the explicit word "release": a typo or a
+//   forgotten variable falls on the safe side.
 //
 // A blocked permission becomes <uses-permission tools:node="remove"> in the
 // manifest, which also removes it when a library tries to add it.
 // scripts/check-config.ts tests all of this.
 
 module.exports = ({ config }) => {
-  const blockInternet = process.env.HERDLY_BLOCK_INTERNET === '1';
+  const release = process.env.HERDLY_VARIANT === 'release';
   const blocked = config.android?.blockedPermissions ?? [];
+
+  if (release) {
+    return {
+      ...config,
+      android: { ...config.android, blockedPermissions: [...blocked, 'android.permission.INTERNET'] },
+    };
+  }
   return {
     ...config,
-    android: {
-      ...config.android,
-      blockedPermissions: blockInternet ? [...blocked, 'android.permission.INTERNET'] : blocked,
-    },
+    name: `${config.name} Dev`,
+    scheme: `${config.scheme}-dev`,
+    ios: { ...config.ios, bundleIdentifier: `${config.ios?.bundleIdentifier}.dev` },
+    android: { ...config.android, package: `${config.android?.package}.dev`, blockedPermissions: blocked },
   };
 };

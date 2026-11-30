@@ -4,25 +4,29 @@ How Herdly goes from this repository to an app on a phone, what was decided, and
 
 ## 1. Identity (permanent)
 
-`android.package` and `ios.bundleIdentifier` are **`com.dzoganovic.herdly`** (in `app.json`).
+The real app has the id **`com.dzoganovic.herdly`** (`android.package` and `ios.bundleIdentifier` in `app.json`). It is used by the **preview** and **production** builds.
 
-A different package name is a different app to Android: it gets its own empty database and the old app stays installed next to it. Never change it after the family has real data.
+A different package name is a different app to Android: it gets its own empty database and the old app stays installed next to it. Never change the real id after the family has real data.
 
-Development, preview and production builds all use this same id. That is on purpose (file access then behaves like the real app), and it has consequences:
+The **development** build is a separate app on purpose: **`com.dzoganovic.herdly.dev`**, named "Herdly Dev" (own link scheme `herdly-dev`). `app.config.js` derives it from `app.json`; `eas.json` sets `HERDLY_VARIANT` per profile. Why:
 
-- A development build and a preview build are signed with the same key, so one installs **over** the other and keeps its data.
-- The development build seeds the **sample herd** on a brand-new database and shows the "Developer" buttons (reset, start empty), because `__DEV__` is true in it. If a preview APK is installed over a development build, the sample herd stays. **Never put the development build on the family's phone**, and on your own phone uninstall it before installing preview if you want a clean start (export first if there is data you care about).
-- If you want the two apart, give the development profile its own id (`com.dzoganovic.herdly.dev`) in `app.config.js` using an environment variable set in `eas.json`. Not done, because the plan was one id.
+- The development build seeds the **sample herd** on a brand-new database and carries the **wipe buttons** ("Reset sample data", "Start empty"), because `__DEV__` is true in it.
+- When all three profiles shared one id, they installed over each other and shared one database. A preview APK put over a development build would have kept the sample herd, and a development build could have wiped the real herd.
+- With separate ids the development and preview builds sit side by side on one phone, each with its own database and its own icon name. A development build cannot touch real farm data: Android keeps the two apps' storage apart.
+- The real id needs the explicit value `HERDLY_VARIANT=release`. If the variable is missing or mistyped, `app.config.js` produces the `.dev` id, so the mistake lands on the safe side. A local `npx expo start --dev-client` or `expo prebuild` with nothing set is also the `.dev` app, which matches the installed development build. `npm run check:config` tests all of this.
+- The development build still behaves like a real installed app for files and permissions (its own package, its own sandbox), which is what Expo Go could not give.
+
+Data does not move between the two apps by itself. To try real-looking data in the development build, use Settings > Backup (save a copy in one, restore it in the other).
 
 ## 2. The three profiles (`eas.json`)
 
-| Profile | Output | Dev client | INTERNET permission | Use |
-|---|---|---|---|---|
-| `development` | APK | yes (fast refresh, error overlay, talks to Metro on the PC) | **kept** (Metro needs it) | Day to day, on your own phone |
-| `preview` | APK | no | **removed** | Final checks and the family |
-| `production` | AAB | no | **removed** | Google Play, if it ever happens |
+| Profile | Output | App id | App name | Dev client | INTERNET permission | Use |
+|---|---|---|---|---|---|---|
+| `development` | APK | `com.dzoganovic.herdly.dev` | Herdly Dev | yes (fast refresh, error overlay, talks to Metro on the PC) | **kept** (Metro needs it) | Day to day, on your own phone. Sample data, wipe buttons. Never on the family's phone |
+| `preview` | APK | `com.dzoganovic.herdly` | Herdly | no | **removed** | Final checks and the family |
+| `production` | AAB | `com.dzoganovic.herdly` | Herdly | no | **removed** | Google Play, if it ever happens |
 
-How INTERNET is removed: `eas.json` sets `HERDLY_BLOCK_INTERNET=1` for `preview` and `production`; `app.config.js` then adds `android.permission.INTERNET` to `android.blockedPermissions` (together with the four permissions that are blocked everywhere). `development` has no such variable. `npm run check:config` tests this.
+How it works: `eas.json` sets `HERDLY_VARIANT=release` for `preview` and `production` and `HERDLY_VARIANT=development` for `development`. For `release`, `app.config.js` keeps the real id and adds `android.permission.INTERNET` to `android.blockedPermissions` (together with the four permissions that are blocked everywhere). Anything else gets the `.dev` id and name and keeps INTERNET. `npm run check:config` tests this.
 
 Android's own backup (`allowBackup`) is left enabled, and written out as `true` in `app.json` instead of trusting a default (the bare Android template says `false`; Expo's config plugin overrides it with the value from `app.json`, and `check:config` checks the value). It is a second safety net, not the main one; the real backup is Settings > Backup.
 
@@ -50,7 +54,7 @@ Install an APK:
 - Easiest: open the build page link (or scan its QR code) on the phone, download the APK, open it, allow "install from this source" when Android asks.
 - Or from the PC with the phone connected and USB debugging on: `adb install -r herdly.apk` (`-r` replaces the installed app and keeps its data).
 
-Development build, every day: install the development APK once, then on the PC run `npx expo start --dev-client` and open the app on the phone (same Wi-Fi, or `--tunnel`). You only rebuild the APK when native things change (a new library, a change in `app.json` or `app.config.js`).
+Development build, every day: install the development APK once (it appears as "Herdly Dev", next to the real "Herdly" if that is installed too), then on the PC run `npx expo start --dev-client` and open the app on the phone (same Wi-Fi, or `--tunnel`). You only rebuild the APK when native things change (a new library, a change in `app.json` or `app.config.js`).
 
 ## 4. Bump the version
 
@@ -61,7 +65,7 @@ Development build, every day: install the development APK once, then on the PC r
 
 ## 5. The signing key
 
-Every Android app is signed with a key. EAS generates it on the first build and **holds it**. There is one Android key for this app id; development, preview and production builds all use it.
+Every Android app is signed with a key. EAS generates it on the first build and **holds it**. EAS keeps **one keystore per application id**. So `com.dzoganovic.herdly` has one key, shared by the preview APK and the production AAB, and `com.dzoganovic.herdly.dev` gets a **separate** key of its own on the first development build. Only the key of `com.dzoganovic.herdly` matters: it is the one the family's data depends on. The `.dev` key can be lost without consequence (reinstall the development build; it only holds sample data), and there is no need to keep a copy of it.
 
 **Download a copy and keep it off this PC** (a password manager's file storage, plus a USB stick somewhere else):
 
@@ -69,7 +73,7 @@ Every Android app is signed with a key. EAS generates it on the first build and 
 npx eas-cli credentials --platform android
 ```
 
-Choose the production profile, then "Keystore: Manage everything needed to build your project", then "Download existing keystore". It saves a `.jks` file and shows the keystore password, key alias and key password. Keep the file and the three values together. Do not put any of it in this repository (`.gitignore` blocks `*.keystore`, `*.jks`, `credentials.json`, `.env*`; `npm run check:config` checks that these lines stay).
+Choose the **production** profile (that is the real id; do not take the development one), then "Keystore: Manage everything needed to build your project", then "Download existing keystore". It saves a `.jks` file and shows the keystore password, key alias and key password. Keep the file and the three values together. Do not put any of it in this repository (`.gitignore` blocks `*.keystore`, `*.jks`, `credentials.json`, `.env*`; `npm run check:config` checks that these lines stay).
 
 **Why it matters.** Android installs an update over an installed app only if both have the same signing key. An APK signed with a different key is refused. The only way out is to **uninstall the app first, and uninstalling deletes the database**: the family would lose every cow, calving, milk day and payment, unless they had saved a copy with Settings > Backup beforehand. A lost key cannot be recovered or reset by anyone, EAS included, if you no longer have EAS's copy. (If the app ever goes on Google Play, Play App Signing changes this: Google holds the real key and EAS's key becomes an "upload key" that can be reset. Not set up.)
 
@@ -84,7 +88,7 @@ Removing INTERNET is only safe if the app never needs the network. Checked:
 - **No `expo-updates`** (no over-the-air updates), so nothing downloads JavaScript at start. No analytics, accounts or sync libraries are installed.
 - **The libraries that touch files or sharing** (`expo-file-system`, `expo-document-picker`, `expo-sharing`, `expo-sqlite`) use the system file picker, the share sheet and local storage. Sharing is Android sending the file; the app itself sends nothing.
 - **The development client is debug-only.** `expo-dev-launcher` and `expo-dev-menu` are marked `debugOnly`, so they are not compiled into preview or production builds. They are the part that needs the network.
-- Android's generated manifest, with the libraries' own permissions merged in, only exists after a build. What was checked without building is the intent: `npx expo config` gives `android.package`, `ios.bundleIdentifier` and the blocked-permission list with and without `HERDLY_BLOCK_INTERNET`. A local `expo prebuild` into a scratch copy was tried to look at the generated source manifest, but it did not finish here, so **no generated manifest was inspected**. The built file must be checked by you.
+- Android's generated manifest, with the libraries' own permissions merged in, only exists after a build. What was checked without building is the intent: `npx expo config` gives `android.package`, `ios.bundleIdentifier` and the blocked-permission list for `HERDLY_VARIANT=release` and for development. A local `expo prebuild` into a scratch copy was tried to look at the generated source manifest, but it did not finish here, so **no generated manifest was inspected**. The built file must be checked by you.
 
 ### Verify the permissions in the BUILT file
 
@@ -102,11 +106,11 @@ java -jar bundletool.jar dump manifest --bundle=herdly.aab
 ```
 Installed on the phone (USB debugging on):
 ```
-adb shell dumpsys package com.dzoganovic.herdly
+adb shell dumpsys package com.dzoganovic.herdly        # the development build is com.dzoganovic.herdly.dev
 ```
 and read the lists under `requested permissions:` and `install permissions:`. (Android's Settings > Apps > Permissions page does not show INTERNET, because it is not a permission the user grants; use the commands above.)
 
-Expected in **preview** and **production**: no `INTERNET`, `SYSTEM_ALERT_WINDOW`, `VIBRATE`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`. Whatever else is listed is a library's doing: write the list down here after the first build and compare it on later builds.
+Run the checks below on the built file of the **preview** or **production** build (the real id). Expected in **preview** and **production**: no `INTERNET`, `SYSTEM_ALERT_WINDOW`, `VIBRATE`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`. Whatever else is listed is a library's doing: write the list down here after the first build and compare it on later builds.
 
 Built-file permission list of the first preview build: (not recorded yet).
 
@@ -133,7 +137,7 @@ Expo Go cannot prove these, and Node cannot either. Do all of them on the first 
 3. **Refusing a bad file.** Pick a photo or any non-backup file: a readable red message, nothing changed, "Send an error report" appears and its text names `stage`, `error` and `uri scheme`.
 4. **No INTERNET permission** in the built file (section 6), in preview and in production.
 5. **First launch on an empty database with all migrations.** Fresh install of the preview APK on a phone that never had Herdly: Home shows the "No cows yet" card, Settings shows the default names, Cows and Milk have their empty states, nothing is a sample.
-6. **An update over an installed app keeps the data.** Enter a cow, bump the version, build preview again, install it over the old one with `adb install -r` or the download. The cow is still there. This is also the test for the signing key (section 5).
+6. **An update over an installed app keeps the data** (the real app, `com.dzoganovic.herdly`: preview over preview). Enter a cow, bump the version, build preview again, install it over the old one with `adb install -r` or the download. The cow is still there. This is also the test for the signing key (section 5).
 7. **Uninstall, reinstall, restore.** Save a copy, uninstall, install, restore from the copy: everything is back.
 8. **The safety copy taken before a migration: NOT BUILT YET.** The safety copy that exists today is taken before an *import*, not before a *migration*. A copy before a migration (`docs/security-review.md`, D6) was only proposed. Until it exists, a migration that fails is rolled back by SQLite (the data stays), but the app keeps no extra copy and shows no error screen. When D6 is built, test it here: install the old build with data, install a build with a new migration over it, check that the "before" copy exists and that the data is intact.
 
@@ -145,4 +149,4 @@ Expo Go and a standalone build do **not** share file permissions. A standalone b
 2. `copyToCacheDirectory: false` read with the LEGACY API: `IOException: Unsupported scheme for location 'content://...'`. The legacy module does not accept `content://` URIs. Do not use it for the picked file.
 3. `copyToCacheDirectory: false` with the new `File` API (`file.text()`, then `file.open(FileMode.ReadOnly)` and `readBytes`): the current code in `pickBackup` (`src/lib/backupFiles.ts`). Result in Expo Go: (not yet recorded).
 
-The import logic was never the problem. **If step 3 also fails in Expo Go, import cannot be verified in Expo Go**: do not add more workarounds, test it on the first development or preview build, where the app's sandbox is its own. The development client is a real app with its own package name, so it is also a valid place to test this, before any preview build.
+The import logic was never the problem. **If step 3 also fails in Expo Go, import cannot be verified in Expo Go**: do not add more workarounds, test it on the first development or preview build, where the app's sandbox is its own. The development client (`com.dzoganovic.herdly.dev`) is a real app with its own package name and sandbox, so it is also a valid place to test this, before any preview build.

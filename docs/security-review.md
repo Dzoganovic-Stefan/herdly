@@ -41,7 +41,7 @@ Built as proposed in "Proposed export" below, with these differences from the pr
 
 Decision: choose the package name now (for example `com.<yourname>.herdly`) and write it in `app.json`. If builds are made with EAS, let EAS keep the keystore and download a copy of the credentials to somewhere safe (not into this repo). If you build locally, back up the `.keystore` file and its passwords outside the PC.
 
-**Update 2026-11-30:** the package name is set to `com.dzoganovic.herdly` in `app.json` (Android and iOS). EAS holds the key; how to download a copy and what losing it means is in `docs/release.md` section 5. Not yet done by you: the first build and the key download.
+**Update 2026-11-30:** the package name is set to `com.dzoganovic.herdly` in `app.json` (Android and iOS). EAS holds the key; how to download a copy and what losing it means is in `docs/release.md` section 5. The development build has its own id, `com.dzoganovic.herdly.dev` (and its own key); only the key of the real id matters. Not yet done by you: the first build and the key download.
 
 ### D3. Android's own backup (`allowBackup`)
 The build has `android:allowBackup="true"` (the Expo default). That means Google can back up the app's private folder (including the database) to the owner's Google account, and restore it onto a new phone. It is a free safety net, but it is **best-effort and I could not test it here**:

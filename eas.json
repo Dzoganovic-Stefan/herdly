@@ -7,18 +7,19 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "android": { "buildType": "apk" }
+      "android": { "buildType": "apk" },
+      "env": { "HERDLY_VARIANT": "development" }
     },
     "preview": {
       "distribution": "internal",
       "autoIncrement": true,
       "android": { "buildType": "apk" },
-      "env": { "HERDLY_BLOCK_INTERNET": "1" }
+      "env": { "HERDLY_VARIANT": "release" }
     },
     "production": {
       "autoIncrement": true,
       "android": { "buildType": "app-bundle" },
-      "env": { "HERDLY_BLOCK_INTERNET": "1" }
+      "env": { "HERDLY_VARIANT": "release" }
     }
   }
 }
