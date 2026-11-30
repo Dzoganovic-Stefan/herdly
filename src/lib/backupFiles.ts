@@ -5,6 +5,8 @@
 
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
+// The LEGACY entry point, used ONLY for the file the user picked (see pickBackup).
+import * as LegacyFileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 import appConfig from '../../app.json';
@@ -137,6 +139,16 @@ export type PickOutcome = { result: ParseResult; diagnostic: PickDiagnostic };
 // that happens only after the user confirms (restoreBackup in src/db/backupImport.ts).
 // Returns null when the user closes the picker without choosing.
 //
+// WHY THE LEGACY FILE API IS USED HERE (do not "modernise" this):
+// The picker copies the chosen file into the app's cache folder. Under Expo Go
+// that folder belongs to Expo Go (host.exp.exponent), not to Herdly, and the
+// new scoped `File` class has no READ permission there: it reports
+// `exists: false` and throws "Missing 'READ' permission" for a perfectly good
+// file. The legacy functions are not scoped and work in Expo Go AND in a
+// standalone build. Everything the app writes itself (Paths.document, Paths.cache)
+// keeps the new API above. Import must be re-tested on every first real build
+// (docs/release.md).
+//
 // Two separate steps, so a failure says which one it was:
 //   1. READ  the picked file into text   -> failure = 'unreadable'
 //   2. PARSE the text with parseBackup   -> a crash = 'check-failed'
@@ -173,15 +185,17 @@ export async function pickBackup(): Promise<PickOutcome | null> {
     return finish({ ok: false, problem: { code: 'too-big' } });
   }
 
-  const copy = new File(asset.uri);
   try {
     // What the app sees of the file. Only for the report; must never break the import.
-    try { diagnostic.copy = { exists: copy.exists, size: copy.size ?? null }; } catch { /* report only */ }
+    try {
+      const info = await LegacyFileSystem.getInfoAsync(asset.uri);
+      diagnostic.copy = { exists: info.exists, size: info.exists ? info.size : null };
+    } catch { /* report only */ }
 
     // Step 1: read.
     let text: unknown;
     try {
-      text = await copy.text();
+      text = await LegacyFileSystem.readAsStringAsync(asset.uri);
     } catch (e) {
       diagnostic.error = describeError(e);
       return finish({ ok: false, problem: { code: 'unreadable' } });
@@ -208,6 +222,7 @@ export async function pickBackup(): Promise<PickOutcome | null> {
     return finish(result);
   } finally {
     // The picker's copy holds the whole herd; do not leave it in the cache.
-    try { copy.delete(); } catch { /* already gone */ }
+    // Same legacy API as the read, or this would fail the same way in Expo Go.
+    try { await LegacyFileSystem.deleteAsync(asset.uri, { idempotent: true }); } catch { /* already gone */ }
   }
 }
