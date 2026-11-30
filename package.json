@@ -7,6 +7,7 @@
     "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
     "expo": "~58.1.0",
     "expo-constants": "~58.0.16",
+    "expo-dev-client": "~58.0.22",
     "expo-document-picker": "~58.0.5",
     "expo-file-system": "~58.0.15",
     "expo-font": "~58.0.12",
@@ -46,7 +47,8 @@
     "check:empty-db": "tsx scripts/check-empty-db.ts",
     "check:herd-changes": "tsx scripts/check-herd-changes.ts",
     "check:backup": "tsx scripts/check-backup.ts",
-    "check:all": "npm run typecheck && npm run check:db && npm run check:cows && npm run check:calving && npm run check:herd-changes && npm run check:properties && npm run check:backup && npm run check:empty-db && npm run check:milk && npm run check:settings && npm run check:i18n"
+    "check:config": "tsx scripts/check-config.ts",
+    "check:all": "npm run typecheck && npm run check:db && npm run check:cows && npm run check:calving && npm run check:herd-changes && npm run check:properties && npm run check:backup && npm run check:config && npm run check:empty-db && npm run check:milk && npm run check:settings && npm run check:i18n"
   },
   "private": true
 }

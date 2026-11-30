@@ -8,9 +8,12 @@
     "userInterfaceStyle": "light",
     "scheme": "herdly",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.dzoganovic.herdly"
     },
     "android": {
+      "package": "com.dzoganovic.herdly",
+      "allowBackup": true,
       "adaptiveIcon": {
         "backgroundColor": "#FBF3EA",
         "foregroundImage": "./assets/android-icon-foreground.png",

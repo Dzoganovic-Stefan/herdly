@@ -41,6 +41,8 @@ Built as proposed in "Proposed export" below, with these differences from the pr
 
 Decision: choose the package name now (for example `com.<yourname>.herdly`) and write it in `app.json`. If builds are made with EAS, let EAS keep the keystore and download a copy of the credentials to somewhere safe (not into this repo). If you build locally, back up the `.keystore` file and its passwords outside the PC.
 
+**Update 2026-11-30:** the package name is set to `com.dzoganovic.herdly` in `app.json` (Android and iOS). EAS holds the key; how to download a copy and what losing it means is in `docs/release.md` section 5. Not yet done by you: the first build and the key download.
+
 ### D3. Android's own backup (`allowBackup`)
 The build has `android:allowBackup="true"` (the Expo default). That means Google can back up the app's private folder (including the database) to the owner's Google account, and restore it onto a new phone. It is a free safety net, but it is **best-effort and I could not test it here**:
 - it only runs if the phone has Google backup switched on, and on Wi-Fi while charging, roughly daily;
@@ -50,6 +52,8 @@ Options: (a) keep it as an extra, never rely on it (recommended); (b) set it to 
 
 ### D4. Should the release build be unable to reach the internet?
 The manifest still requests `INTERNET`. The code makes no network calls (checked: no `fetch`, `XMLHttpRequest`, `WebSocket`, no `http(s)://` in `src/`; fonts are bundled; Expo updates are off). Removing the permission would make "works offline, nothing leaves the phone" true by construction, but it would also break development builds and the planned later sync. Recommendation: leave it until a decision on sync is made; revisit then.
+
+**Update 2026-11-30:** decided as recommended, in a different form: INTERNET is removed in the `preview` and `production` EAS profiles only and kept in `development` (Metro needs it). What was checked and how to verify the built file: `docs/release.md` sections 2 and 6.
 
 ### D5. The database does not enforce everything the forms enforce
 Checked by writing bad rows straight into a fresh database (probe run, 2026-11-29). The CHECK constraints and foreign keys that exist all hold; the gaps are things only the forms guard:
