@@ -18,6 +18,7 @@ export type PickDiagnostic = {
   platform: string;                // e.g. "android 34"
   asset: { name: string; uri: string; mimeType: string | null; size: number | null };
   copy: { exists: boolean | null; size: number | null };  // the picked file as the app sees it
+  reader: string[];                // which API did the reading and how each attempt ended
   textType: string | null;         // typeof what the reader returned
   charsRead: number | null;
   preview: string | null;          // first 100 characters read
@@ -57,6 +58,7 @@ export function diagnosticText(d: PickDiagnostic): string {
     `asset size: ${d.asset.size ?? '(none)'}`,
     `copy exists: ${d.copy.exists ?? '(unknown)'}`,
     `copy size: ${d.copy.size ?? '(unknown)'}`,
+    `reader: ${d.reader.length ? d.reader.join('; ') : '(not reached)'}`,
     `reader returned: ${d.textType ?? '(nothing: it threw)'}`,
     `characters read: ${d.charsRead ?? '(none)'}`,
     `first 3 char codes: ${d.firstCharCodes.length ? d.firstCharCodes.join(', ') : '(none)'}`,

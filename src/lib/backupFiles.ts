@@ -4,9 +4,7 @@
 // Everything that decides WHAT is in the file lives in src/db/backup.ts.
 
 import * as DocumentPicker from 'expo-document-picker';
-import { File, Paths } from 'expo-file-system';
-// The LEGACY entry point, used ONLY for the file the user picked (see pickBackup).
-import * as LegacyFileSystem from 'expo-file-system/legacy';
+import { File, FileMode, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 import appConfig from '../../app.json';
@@ -135,20 +133,69 @@ export async function shareSafetyCopy(): Promise<void> {
 // What pickBackup returns: the answer, and the report about how it came about.
 export type PickOutcome = { result: ParseResult; diagnostic: PickDiagnostic };
 
+// Reads a picked file (a content:// URI) as text with the NEW File API.
+// 1st try: file.text(). If that fails, 2nd try: open the file explicitly
+// READ-ONLY and read through the handle. For content:// URIs ReadOnly is the
+// default and ReadWrite is not supported, so we ask for it by name.
+// `notes` says which API did the reading (or how each attempt ended); it goes
+// into the error report. Throws only when both attempts failed.
+async function readPickedFile(file: File, notes: string[]): Promise<string> {
+  let firstError: unknown;
+  try {
+    const text = await file.text();
+    notes.push('File.text(): ok');
+    return text;
+  } catch (e) {
+    firstError = e;
+    const d = describeError(e);
+    notes.push(`File.text(): failed (${d.name}: ${d.message})`);
+  }
+
+  if (typeof TextDecoder === 'undefined') {
+    notes.push('File.open(ReadOnly): not tried (no TextDecoder in this runtime)');
+    throw firstError;
+  }
+  let handle: ReturnType<File['open']> | null = null;
+  try {
+    handle = file.open(FileMode.ReadOnly);
+    // Read in pieces and stop one byte past the limit, so a huge file cannot fill the memory.
+    const pieces: Uint8Array[] = [];
+    let total = 0;
+    for (;;) {
+      const piece = await handle.readBytes(64 * 1024);
+      if (piece.length === 0) break;
+      pieces.push(piece);
+      total += piece.length;
+      if (total > MAX_BACKUP_BYTES) throw new Error('file is larger than the allowed size');
+    }
+    const bytes = new Uint8Array(total);
+    let at = 0;
+    for (const piece of pieces) { bytes.set(piece, at); at += piece.length; }
+    notes.push('File.open(ReadOnly) + readBytes: ok');
+    return new TextDecoder('utf-8').decode(bytes);
+  } catch (e) {
+    const d = describeError(e);
+    notes.push(`File.open(ReadOnly) + readBytes: failed (${d.name}: ${d.message})`);
+    throw e;
+  } finally {
+    // Closes OUR handle only. The file itself belongs to the user and is never deleted.
+    try { handle?.close(); } catch { /* already closed */ }
+  }
+}
+
 // Lets the user pick a file and checks it. Nothing is written to the database:
 // that happens only after the user confirms (restoreBackup in src/db/backupImport.ts).
 // Returns null when the user closes the picker without choosing.
 //
-// WHY THE LEGACY FILE API IS USED HERE (do not "modernise" this):
-// (History: the picker used to copy the chosen file into the app's cache folder. Under Expo Go
-// that folder belongs to Expo Go (host.exp.exponent), not to Herdly, and the
-// new scoped `File` class has no READ permission there: it reports
-// `exists: false` and throws "Missing 'READ' permission" for a perfectly good
-// file. That copy is no longer made, see the picker call below, but the legacy functions
-// stay for reading the picked content:// URI.) The legacy functions are not scoped and work in Expo Go AND in a
-// standalone build. Everything the app writes itself (Paths.document, Paths.cache)
-// keeps the new API above. Import must be re-tested on every first real build
-// (docs/release.md).
+// HOW THE PICKED FILE IS READ (do not "simplify" this; each part was needed):
+// - copyToCacheDirectory is FALSE. When the user picks a document, Android gives
+//   this process read permission on the content:// URI. Copying into the cache
+//   throws that grant away and leaves a plain file in a folder that Expo Go
+//   (host.exp.exponent) does not let us read, in the new AND the legacy file API.
+// - The read uses the NEW File API, which keeps content:// URIs. The LEGACY file
+//   API does not accept them ("Unsupported scheme for location"), so it is not used.
+// - Nothing is copied, so nothing is deleted: the URI is the user's own document.
+// Import must be re-tested on every first real build (docs/release.md).
 //
 // Two separate steps, so a failure says which one it was:
 //   1. READ  the picked file into text   -> failure = 'unreadable'
@@ -158,14 +205,6 @@ export type PickOutcome = { result: ParseResult; diagnostic: PickDiagnostic };
 export async function pickBackup(): Promise<PickOutcome | null> {
   // '*/*' on purpose: a file sent through a messenger often arrives with the
   // wrong type (text/plain or octet-stream). parseBackup does the real checking.
-  //
-  // copyToCacheDirectory is FALSE on purpose. When the user picks a document,
-  // Android gives this process read permission on the content:// URI. Copying
-  // into the cache throws that grant away and leaves a plain file in a folder
-  // that Expo Go (host.exp.exponent) does not let us read, in both the new and
-  // the legacy file API. Reading the content:// URI directly uses the grant.
-  // Nothing is copied, so there is also nothing to clean up (and we must not
-  // delete a URI we do not own: it points at the user's own file).
   const picked = await DocumentPicker.getDocumentAsync({ type: '*/*', multiple: false, copyToCacheDirectory: false });
   if (picked.canceled) return null;
   const asset = picked.assets[0];
@@ -178,6 +217,7 @@ export async function pickBackup(): Promise<PickOutcome | null> {
     platform: `${Platform.OS} ${Platform.Version}`,
     asset: { name: asset.name, uri: asset.uri, mimeType: asset.mimeType ?? null, size: asset.size ?? null },
     copy: { exists: null, size: null },
+    reader: [],
     textType: null,
     charsRead: null,
     preview: null,
@@ -194,43 +234,37 @@ export async function pickBackup(): Promise<PickOutcome | null> {
     return finish({ ok: false, problem: { code: 'too-big' } });
   }
 
+  // No cleanup anywhere below: asset.uri is the user's own document, not a copy of ours.
+  const file = new File(asset.uri);
+  // What the app sees of the file. Only for the report; must never break the import.
+  try { diagnostic.copy = { exists: file.exists, size: file.size ?? null }; } catch { /* report only */ }
+
+  // Step 1: read.
+  let text: unknown;
   try {
-    // What the app sees of the file. Only for the report; must never break the import.
-    try {
-      const info = await LegacyFileSystem.getInfoAsync(asset.uri);
-      diagnostic.copy = { exists: info.exists, size: info.exists ? info.size : null };
-    } catch { /* report only */ }
-
-    // Step 1: read.
-    let text: unknown;
-    try {
-      text = await LegacyFileSystem.readAsStringAsync(asset.uri);
-    } catch (e) {
-      diagnostic.error = describeError(e);
-      return finish({ ok: false, problem: { code: 'unreadable' } });
-    }
-    diagnostic.textType = text === null ? 'null' : typeof text;
-    if (typeof text !== 'string') {
-      diagnostic.error = { name: 'NotText', message: `the reader returned ${diagnostic.textType}, not a string` };
-      return finish({ ok: false, problem: { code: 'unreadable' } });
-    }
-    diagnostic.charsRead = text.length;
-    diagnostic.preview = text.slice(0, 100);
-    diagnostic.firstCharCodes = [0, 1, 2].filter((i) => i < text.length).map((i) => text.charCodeAt(i));
-
-    // Step 2: parse and check.
-    diagnostic.stage = 'parse';
-    let result: ParseResult;
-    try {
-      result = parseBackup(text);
-    } catch (e) {
-      diagnostic.error = describeError(e);
-      return finish({ ok: false, problem: { code: 'check-failed' } });
-    }
-    diagnostic.stage = 'done';
-    return finish(result);
-  } finally {
-    // Deliberately empty of any delete: asset.uri is the user's own document
-    // (content://), not a copy of ours. See the note at the picker call.
+    text = await readPickedFile(file, diagnostic.reader);
+  } catch (e) {
+    diagnostic.error = describeError(e);
+    return finish({ ok: false, problem: { code: 'unreadable' } });
   }
+  diagnostic.textType = text === null ? 'null' : typeof text;
+  if (typeof text !== 'string') {
+    diagnostic.error = { name: 'NotText', message: `the reader returned ${diagnostic.textType}, not a string` };
+    return finish({ ok: false, problem: { code: 'unreadable' } });
+  }
+  diagnostic.charsRead = text.length;
+  diagnostic.preview = text.slice(0, 100);
+  diagnostic.firstCharCodes = [0, 1, 2].filter((i) => i < text.length).map((i) => text.charCodeAt(i));
+
+  // Step 2: parse and check.
+  diagnostic.stage = 'parse';
+  let result: ParseResult;
+  try {
+    result = parseBackup(text);
+  } catch (e) {
+    diagnostic.error = describeError(e);
+    return finish({ ok: false, problem: { code: 'check-failed' } });
+  }
+  diagnostic.stage = 'done';
+  return finish(result);
 }

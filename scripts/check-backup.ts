@@ -378,11 +378,11 @@ async function main() {
   const sample: PickDiagnostic = {
     stage: 'read', error: { name: 'Error', message: 'Could not read' }, problem: 'unreadable', app: '1.0.0, schema 5', platform: 'android 34',
     asset: { name: 'herdly.json', uri: 'content://x/1', mimeType: 'application/json', size: 22354 },
-    copy: { exists: true, size: 22354 }, textType: null, charsRead: null, preview: null, firstCharCodes: [],
+    copy: { exists: true, size: 22354 }, reader: ['File.text(): failed (Error: x)', 'File.open(ReadOnly) + readBytes: ok'], textType: null, charsRead: null, preview: null, firstCharCodes: [],
   };
   const report = diagnosticText(sample);
   for (const needle of ['stage: read', 'Error: Could not read', 'problem code: unreadable', 'asset name: herdly.json', 'asset uri: content://x/1',
-    'uri scheme: content (content://)', 'asset mimeType: application/json', 'asset size: 22354', 'characters read: (none)', 'first 100 characters: (none)']) {
+    'uri scheme: content (content://)', 'asset mimeType: application/json', 'asset size: 22354', 'reader: File.text(): failed (Error: x); File.open(ReadOnly) + readBytes: ok', 'characters read: (none)', 'first 100 characters: (none)']) {
     check(`report contains "${needle}"`, report.includes(needle), true);
   }
   const readOk = diagnosticText({ ...sample, stage: 'done', error: null, problem: null, textType: 'string', charsRead: 22354, preview: '\uFEFF{"header"', firstCharCodes: [65279, 123, 34] });
