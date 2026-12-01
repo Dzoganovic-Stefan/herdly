@@ -8,6 +8,9 @@
 //  - truncated, newer-schema, unrelated and hand-edited files are refused, and the
 //    existing data is not touched;
 //  - a failure halfway through an import rolls back;
+//  - the database refuses every value that breaks a rule of migration 6 (RULES_V6),
+//    the import refuses the same value first with a readable message, and nothing
+//    the import accepts is ever refused by the database;
 //  - fast-check: random damage to a good file never throws, and whatever the
 //    checker accepts can really be written to the database.
 
@@ -23,11 +26,12 @@ import {
   countsOfBackup, countsOfDatabase, parseBackup, restoreBackup, type BackupProblem,
 } from '../src/db/backupImport';
 import { migrate } from '../src/db/migrate';
-import { MIGRATIONS } from '../src/db/schema';
+import { MIGRATIONS, RULES_V6 } from '../src/db/schema';
 import { seedSampleData } from '../src/db/seed';
 import { dictionaries, setLanguage } from '../src/i18n';
 import { describeError, diagnosticText, uriScheme, type PickDiagnostic } from '../src/lib/backupDiagnostic';
 import { backupIsStale, daysSinceBackup, lastBackupText, problemText } from '../src/lib/backupText';
+import { RULE_CASES, updateOf, type Breakage, type RuleCase } from './rule-cases';
 
 function openTestDb(): BackupDb & { raw: DatabaseSync } {
   const raw = new DatabaseSync(':memory:');
@@ -295,6 +299,117 @@ async function main() {
   const asOlder = parseBackup(text, APP_SCHEMA_VERSION + 1);
   check('a backup older than the app is accepted', asOlder.ok, true);
   check('a backup of the same version is accepted', parseBackup(text, APP_SCHEMA_VERSION).ok, true);
+
+  // ---- The database enforces the rules itself (migration 6) ----
+  console.log('\n== rules in the database (migration 6) ==');
+  // The import checks first; the CHECKs are the second line. Both must say no to
+  // the same values, and the import must never say yes where the database says no
+  // (that would only show up as "Restoring failed", after the safety copy).
+  const ruleNames = RULES_V6.map((r) => r.name);
+  check('every rule has a case in scripts/rule-cases.ts', ruleNames.filter((n) => !(n in RULE_CASES)), []);
+  check('every case belongs to a rule', Object.keys(RULE_CASES).filter((n) => !ruleNames.includes(n)), []);
+  for (const r of RULES_V6) {
+    const sql = (source.raw.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(r.table) as { sql: string }).sql;
+    if (!sql.includes(`CONSTRAINT ${r.name} CHECK`)) check(`${r.name} is a CHECK of ${r.table}`, false, true);
+  }
+  check('all rules are CHECKs of their tables', true, true);
+
+  // Tries one change on the keyed row and undoes it. null = accepted.
+  // Foreign keys are off only here: moving a key (milk_periods.period_start) would
+  // trip them, and it is the CHECKs that are under test.
+  function tryUpdate(raw: DatabaseSync, c: RuleCase, b: Breakage): string | null {
+    const { sql, params } = updateOf(c, b);
+    raw.exec('PRAGMA foreign_keys = OFF');
+    raw.exec('BEGIN');
+    try {
+      const done = raw.prepare(sql).run(...params);
+      return done.changes === 1 ? null : `changed ${done.changes} rows (the key row is missing)`;
+    } catch (e) {
+      return (e as Error).message;
+    } finally {
+      raw.exec('ROLLBACK');
+      raw.exec('PRAGMA foreign_keys = ON');
+    }
+  }
+  const applyTo = (file: Json, c: RuleCase, b: Breakage) => {
+    const row = file.tables[c.table].find((r: Json) => r[c.key.column] === c.key.value);
+    Object.assign(row, b);
+  };
+  const technical = /check|constraint|sqlite|undefined/i;
+
+  const ruleDb = await freshDb(true);
+  for (const rule of RULES_V6) {
+    const c = RULE_CASES[rule.name];
+    if (!c) continue; // already reported above
+    const wrong: string[] = [];
+    for (const bad of c.bad) {
+      const label = JSON.stringify(bad);
+      // 1. the database refuses it, and names this rule
+      const message = tryUpdate(ruleDb.raw, c, bad);
+      if (message === null || !message.includes(`CHECK constraint failed: ${rule.name}`)) wrong.push(`db: ${label} -> ${message ?? 'accepted'}`);
+      // 2. the import refuses it first, with a sentence a person can read
+      const file = clone(backup);
+      applyTo(file, c, bad);
+      const parsedBad = parseBackup(JSON.stringify(file));
+      if (parsedBad.ok) { wrong.push(`import accepted ${label}`); continue; }
+      for (const lang of ['me', 'en'] as const) {
+        setLanguage(lang);
+        const msg = problemText(parsedBad.problem, APP_SCHEMA_VERSION);
+        if (msg.length < 20 || technical.test(msg)) wrong.push(`message (${lang}) for ${label}: ${msg}`);
+      }
+      setLanguage('me');
+    }
+    // Over-strict is a bug too: a legal value (0 litres!) must pass both.
+    for (const good of c.good ?? []) {
+      const label = JSON.stringify(good);
+      const message = tryUpdate(ruleDb.raw, c, good);
+      if (message !== null) wrong.push(`db refused the good value ${label}: ${message}`);
+      const file = clone(backup);
+      applyTo(file, c, good);
+      const parsedGood = parseBackup(JSON.stringify(file));
+      if (!parsedGood.ok) wrong.push(`import refused the good value ${label}: ${JSON.stringify(parsedGood.problem)}`);
+    }
+    check(`${rule.name}: ${c.bad.length} bad values refused by both, ${(c.good ?? []).length} good ones accepted by both`, wrong, []);
+  }
+
+  // Whatever the import accepts, the database must accept too. Every column of
+  // every table gets every value from a list of awkward ones (one row of the real
+  // file changed at a time). If the import says yes and the database says no, the
+  // restore would fail with a raw SQLite error.
+  const awkward: unknown[] = [
+    null, 0, 1, -1, 0.5, 1.5, 12.5, 9999, 10000, 2_000_000_000, 'abc', '', ' ', 'sold', true,
+    '2026-11-09', '2026-02-30', '2026-2-3', '2026-11-09 ', '2026-11-09T10:00:00', '0000-01-01', '1899-12-31', '2101-01-01',
+  ];
+  const scratch = await freshDb(false);
+  const tooLoose: string[] = [];
+  let tried = 0;
+  let passedImport = 0;
+  for (const table of BACKUP_TABLES) {
+    for (const column of table.columns) {
+      for (const value of awkward) {
+        const file = clone(backup);
+        file.tables[table.name][0][column.name] = value;
+        tried++;
+        const r = parseBackup(JSON.stringify(file));
+        if (!r.ok) continue;
+        passedImport++;
+        try { await restoreBackup(scratch, r.backup); } catch (e) {
+          tooLoose.push(`${table.name}.${column.name} = ${JSON.stringify(value)}: ${(e as Error).message}`);
+        }
+      }
+    }
+  }
+  check(`import is never looser than the database (${tried} values tried, ${passedImport} passed the import)`, tooLoose, []);
+  check('the awkward values really do get through the import sometimes', passedImport > 100, true);
+
+  // The second line on its own: a file that skipped the checker (a bug) is stopped
+  // by the database, in the middle of the write, and the old data stays.
+  const skipped = clone(backup);
+  skipped.tables.milk_entries[5].litres = -1;
+  let refusal = '';
+  try { await restoreBackup(victim, skipped); } catch (e) { refusal = (e as Error).message; }
+  check('a negative day that skipped the checker is stopped by the database', refusal, 'CHECK constraint failed: milk_entries_litres_not_negative');
+  check('...and the old data is exactly as before', snapshot(victim), victimBefore);
 
   // ---- A failure halfway rolls back ----
   console.log('\n== a failure while writing keeps the old data ==');

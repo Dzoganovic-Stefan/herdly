@@ -1,3 +1,4 @@
+import { CHECKS_BEFORE } from './precheck';
 import { MIGRATIONS } from './schema';
 import type { Db } from './types';
 
@@ -20,11 +21,42 @@ export async function migrate(db: Db, migrations: string[] = MIGRATIONS): Promis
   await db.execAsync('PRAGMA foreign_keys = ON');
 
   for (let version = current; version < migrations.length; version++) {
-    await db.withTransactionAsync(async () => {
-      await db.execAsync(migrations[version]);
-      // PRAGMA cannot take parameters, so the number is written into the text.
-      await db.execAsync(`PRAGMA user_version = ${version + 1}`);
-    });
+    // Rows that break the rules this migration adds are reported (and the
+    // migration does not start) instead of failing halfway with a raw SQLite error.
+    const checkFirst = CHECKS_BEFORE[version + 1];
+    if (checkFirst) await checkFirst(db);
+
+    // SQLite's procedure for rebuilding a table (see rebuildTable in schema.ts):
+    //  1. foreign keys OFF. This has to happen HERE, before the transaction:
+    //     PRAGMA foreign_keys does nothing inside one. With them ON, dropping
+    //     `cows` would cascade-delete every breeding event, calving, heat event
+    //     and treatment (ON DELETE CASCADE).
+    //  2. the whole migration in one transaction;
+    //  3. PRAGMA foreign_key_check before committing: a row pointing at a
+    //     parent that is gone rolls everything back;
+    //  4. foreign keys ON again, also when the migration failed.
+    // It is done for every migration, so a later rebuild cannot forget it.
+    await db.execAsync('PRAGMA foreign_keys = OFF');
+    try {
+      await db.withTransactionAsync(async () => {
+        await db.execAsync(migrations[version]);
+
+        // Gives one row per broken link, or none. The first one is enough to say no.
+        const broken = await db.getFirstAsync<{ table: string; rowid: number | null; parent: string }>(
+          'PRAGMA foreign_key_check',
+        );
+        if (broken) {
+          throw new Error(
+            `migration ${version + 1} left a broken link: a row of ${broken.table} (row ${broken.rowid}) points at a missing row of ${broken.parent}`,
+          );
+        }
+
+        // PRAGMA cannot take parameters, so the number is written into the text.
+        await db.execAsync(`PRAGMA user_version = ${version + 1}`);
+      });
+    } finally {
+      await db.execAsync('PRAGMA foreign_keys = ON');
+    }
   }
 
   return current === 0;

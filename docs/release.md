@@ -120,7 +120,7 @@ In **development** `INTERNET` must be present (and so are a few debug ones); tha
 
 `npm run check:config` runs the real start-up code (`initDatabaseWith` in `src/db/init.ts`, which `initDatabase` calls) on a brand-new database with `__DEV__` false, the way a preview or production build does:
 
-- every migration (`MIGRATIONS`, now 5) is applied in order and `PRAGMA user_version` ends at the number of migrations;
+- every migration (`MIGRATIONS`, now 6) is applied in order and `PRAGMA user_version` ends at the number of migrations;
 - the settings row exists with the defaults (farm "Moja farma", dairy "Moja mljekara", EUR 0.42, 15 days, language Montenegrin);
 - there are no cows, no milk entries and no payments: the sample seed only runs when `__DEV__` is true and the database is new (`src/db/init.ts`);
 - starting a second time changes nothing;
@@ -142,6 +142,12 @@ Expo Go cannot prove these, and Node cannot either. Do all of them on the first 
 8. **The safety copy taken before a migration (D6).** Built; `npm run check:migration-safety` tests the logic in Node, but the copy and restore go through expo-sqlite's backup function and the share sheet, which only a phone can test. Do it once on a preview build, and again whenever `src/lib/startupFiles.ts` changes:
    - Use a throwaway install, never the family's phone. Install a build with data in it (a few cows, some milk). Add a test migration to the end of `MIGRATIONS` (for example `ALTER TABLE cows ADD COLUMN test_note TEXT;`), build, install over the old one. The app opens, the cows are there, and `herdly-before-v<N>.db` exists (Android Studio Device Explorer, or `adb shell run-as com.dzoganovic.herdly ls files/SQLite`).
    - Failure path: make that test migration fail on purpose (a broken statement as a second new entry after a good one). The app must show the "Herdly cannot open your data" screen, not a splash; after closing and reopening, the cows must still be there with the old version (the first, good migration undone). Both buttons must open a share sheet; the file sent by "Send the data file" must open in a SQLite viewer and show the cows.
+
+9. **Migration 6 (the table rebuild) on a phone with data.** `npm run check:migration-safety` proves it on SQLite in Node (no child row lost, ids, links, indexes and id counters kept). The phone uses expo-sqlite's own SQLite build, so do it once on a throwaway install, never the family's phone:
+   - Install a build that is still at migration 5 and enter data: a few cows with a calving, a breeding, a treatment and a heat, some milk days (one of them 0 litres), a payment. Note the numbers on Home, Cows and Milk.
+   - Install the new build over it. The app opens, and every number is the same: cows, their events (open one cow and look at the history), milk days, the payment and the period's state. If the events or the payment are gone, foreign keys were still on during the rebuild: stop and do not ship.
+   - Try to save 0 litres on the Milk tab: it works, and the day counts as logged. Restore a backup made before the update (`backup-v5.json`-style): it works.
+   - Failure path (optional): on a throwaway install at migration 5, write a bad row straight into the file (a milk day with `-3` litres, with a SQLite tool) and install the new build. The app must show the "update did not start because some saved entries do not follow the new rules" screen, and "Send the error report" must list the row. Nothing may be changed.
 
 ### History of the import problem in Expo Go (so nobody repeats it)
 

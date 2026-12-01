@@ -19,6 +19,7 @@ export function StartupErrorScreen({ diagnostic }: { diagnostic: StartupDiagnost
   const [message, setMessage] = useState<string | null>(null);
 
   const body = {
+    'bad-data': t.startup.badData,
     'old-data-kept': t.startup.oldDataKept,
     untouched: t.startup.untouched,
     'at-risk': t.startup.atRisk,

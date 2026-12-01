@@ -287,6 +287,7 @@ Just before that, the app saves a copy of what is on the phone now, inside the a
   // (src/components/StartupErrorScreen.tsx). Written for the family, no technical words.
   startup: {
     title: 'Herdly cannot open your data',
+    badData: 'The update of the data did not start, because some saved entries do not follow the new rules (for example a date that does not exist). Nothing was changed: your cows, milk and payments are all still there. Send the error report. It lists exactly which entries are the problem.',
     oldDataKept: 'Updating the data did not work, so it was put back the way it was before the update. Your cows, milk and payments are all still there. Close the app and open it again. If this happens again, send the error report.',
     untouched: 'The update of the data could not start, and nothing was changed. Check that the phone has enough free space, then close the app and open it again. If this happens again, send the error report.',
     atRisk: 'Updating the data did not work, and the old data could not be put back. Do not delete the app and do not clear its data. Send the error report and the data file so that what is in them can be saved.',

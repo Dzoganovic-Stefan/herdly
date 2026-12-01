@@ -4,19 +4,27 @@
 // against a database that holds the sample herd and checks, after each one,
 // that the data is intact and the version is the old one, and that the report
 // and the case shown on the error screen say the right thing.
+// It also covers migration 6, the rebuild of every table to add CHECK rules:
+// no child row is lost (foreign keys are off during the rebuild), ids, links and
+// indexes survive, and rows that break the new rules are reported in words
+// before anything is touched.
 // Needs only Node, not the phone. The phone's own copy/restore code
 // (createPhoneCopyStore in src/lib/startupFiles.ts) uses expo-sqlite's backup
 // function and can only be tested on a phone: see docs/release.md.
 
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { BACKUP_TABLES } from '../src/db/backup';
+import { parseBackup, restoreBackup } from '../src/db/backupImport';
 import { migrate } from '../src/db/migrate';
-import { MIGRATIONS } from '../src/db/schema';
+import { DataRulesError } from '../src/db/precheck';
+import { MIGRATIONS, RULES_V6 } from '../src/db/schema';
 import { MigrationFailure, migrateSafely, safetyCopyName, type SafetyCopyStore } from '../src/db/safeMigrate';
 import { seedSampleData } from '../src/db/seed';
 import { StartupError, startupCase, startupText, toStartupError, type StartupContext } from '../src/lib/startupDiagnostic';
+import { RULE_CASES, updateOf } from './rule-cases';
 
 let failures = 0;
 function check(name: string, actual: unknown, expected: unknown) {
@@ -239,6 +247,220 @@ async function run() {
     const d = (failure as MigrationFailure).detail;
     check('failing on a new database: no copy, no restore', [d.copy, d.restore, f2.calls.save, f2.calls.restore], ['not-needed', 'not-needed', 0, 0]);
     check('the diagnostic says nothing was touched', startupCase(asDiagnostic(failure)), 'untouched');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Migration 6: every table is rebuilt to get its CHECK rules.
+  // ---------------------------------------------------------------------------
+  const V5 = MIGRATIONS.slice(0, 5);
+  const TODAY = '2026-11-09';
+  const CHILD_TABLES = ['breeding_events', 'calvings', 'heat_events', 'treatments', 'payments_received'];
+  const ALL = BACKUP_TABLES.map((t) => t.name as string);
+  const countOf = (db: FileDb, table: string) => (db.raw.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
+
+  // A version 5 database with the sample herd (what a family phone looks like before the update).
+  async function seededV5(): Promise<FileDb> {
+    const db = openFileDb();
+    await migrate(db, V5);
+    await seedSampleData(db, TODAY);
+    return db;
+  }
+
+  // Every row of every table, in the order of its own key.
+  function rowsOf(db: FileDb): Record<string, unknown[]> {
+    const result: Record<string, unknown[]> = {};
+    for (const t of BACKUP_TABLES) result[t.name] = db.raw.prepare(`SELECT * FROM ${t.name} ORDER BY ${t.orderBy}`).all();
+    return result;
+  }
+  // Everything about the shape that a rebuild must not change: columns, links,
+  // unique keys, named indexes, and the AUTOINCREMENT counters.
+  function shapeOf(db: FileDb) {
+    const all = (sql: string) => db.raw.prepare(sql).all() as Record<string, unknown>[];
+    return {
+      columns: ALL.map((t) => all(`PRAGMA table_info(${t})`)),
+      links: ALL.map((t) => all(`PRAGMA foreign_key_list(${t})`)),
+      keys: ALL.map((t) => all(`PRAGMA index_list(${t})`).map((i) => [i.name, i.unique, i.origin, i.partial])),
+      indexes: all("SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL ORDER BY name"),
+      counters: Object.fromEntries(all('SELECT name, seq FROM sqlite_sequence ORDER BY name').map((r) => [r.name, r.seq])),
+    };
+  }
+
+  console.log('--- migration 6: the rebuild loses nothing');
+  {
+    const db = await seededV5();
+    // Burn some ids, so the counters are higher than the highest row: a rebuild
+    // that only copied the rows would hand an id out a second time.
+    db.raw.exec(`INSERT INTO cows (ear_tag, breed, birth_date, status) VALUES (9001, 'Holstein', '2020-01-01', 'dry');
+                 DELETE FROM cows WHERE ear_tag = 9001;
+                 INSERT INTO milk_entries (date, litres) VALUES ('2026-11-09', 0);
+                 INSERT INTO milk_entries (date, litres) VALUES ('2026-11-10', 5);
+                 DELETE FROM milk_entries WHERE date = '2026-11-10';`);
+    const before = { rows: rowsOf(db), shape: shapeOf(db) };
+    const children = Object.fromEntries(CHILD_TABLES.map((t) => [t, countOf(db, t)]));
+    check('the starting point has child rows to lose', CHILD_TABLES.every((t) => children[t] > 0), true);
+    check('...and counters above the highest id', [before.shape.counters.cows, before.shape.counters.milk_entries], [47, 41]);
+
+    check('migrate() runs migration 6, reports "not new"', await migrate(db), false);
+    check('version is 6', versionOf(db), 6);
+    const after = { rows: rowsOf(db), shape: shapeOf(db) };
+
+    for (const table of ALL) check(`${table}: every row identical (${before.rows[table].length} rows)`, after.rows[table], before.rows[table]);
+    check('breeding events, calvings, heat events, treatments, payments: none lost',
+      Object.fromEntries(CHILD_TABLES.map((t) => [t, countOf(db, t)])), children);
+    check('a logged day of 0 litres survived', db.raw.prepare("SELECT litres FROM milk_entries WHERE date = '2026-11-09'").get(), { litres: 0 });
+    check('columns, types, defaults, primary keys unchanged', after.shape.columns, before.shape.columns);
+    check('foreign keys unchanged (still point at cows / milk_periods, still CASCADE)', after.shape.links, before.shape.links);
+    check('unique keys unchanged', after.shape.keys, before.shape.keys);
+    check('every index is back, same name, table and definition', after.shape.indexes, before.shape.indexes);
+    check('there are 5 named indexes', after.shape.indexes.length, 5);
+    check('id counters carried over (an id is never handed out twice)', after.shape.counters, before.shape.counters);
+
+    check('foreign_key_check finds nothing', db.raw.prepare('PRAGMA foreign_key_check').all(), []);
+    check('foreign keys are ON again afterwards', db.raw.prepare('PRAGMA foreign_keys').get(), { foreign_keys: 1 });
+    db.raw.prepare("INSERT INTO cows (ear_tag, breed, birth_date, status) VALUES (9002, 'Holstein', '2020-01-01', 'dry')").run();
+    check('the next cow gets id 48, not a reused one', (db.raw.prepare('SELECT id FROM cows WHERE ear_tag = 9002').get() as { id: number }).id, 48);
+
+    // The links still work: refused for a cow that is not there, and CASCADE when a cow goes.
+    let refused = '';
+    try { db.raw.prepare("INSERT INTO calvings (cow_id, date) VALUES (99999, '2026-01-01')").run(); } catch (e) { refused = (e as Error).message; }
+    check('a calving of a cow that does not exist is refused', refused, 'FOREIGN KEY constraint failed');
+    const calvingsOfFirst = (db.raw.prepare('SELECT COUNT(*) AS n FROM calvings WHERE cow_id = 1').get() as { n: number }).n;
+    db.raw.prepare('DELETE FROM cows WHERE id = 1').run();
+    check('deleting a cow still deletes her events (CASCADE)',
+      [calvingsOfFirst > 0, (db.raw.prepare('SELECT COUNT(*) AS n FROM calvings WHERE cow_id = 1').get() as { n: number }).n], [true, 0]);
+  }
+
+  console.log('--- migration 6: the same SQL with foreign keys ON would have deleted the children');
+  {
+    // Proof that the safeguard in migrate() is doing the work: run migration 6's
+    // own SQL the careless way (foreign keys on, as migrate() used to leave them).
+    const db = await seededV5();
+    const before = Object.fromEntries(CHILD_TABLES.map((t) => [t, countOf(db, t)]));
+    db.raw.exec('PRAGMA foreign_keys = ON');
+    let outcome = 'ran';
+    try {
+      db.raw.exec('BEGIN');
+      db.raw.exec(MIGRATIONS[5]);
+      db.raw.exec('COMMIT');
+    } catch (e) {
+      outcome = (e as Error).message;
+      try { db.raw.exec('ROLLBACK'); } catch { /* nothing open */ }
+    }
+    const lost = Object.fromEntries(CHILD_TABLES.map((t) => [t, before[t] - countOf(db, t)]));
+    console.log(`     careless run: ${outcome === 'ran' ? `rows lost ${JSON.stringify(lost)}` : `died: ${outcome}`}`);
+    check('careless run: every child table lost all its rows (or the migration died trying)',
+      outcome !== 'ran' || CHILD_TABLES.every((t) => lost[t] === before[t]), true);
+  }
+
+  console.log('--- migration 6: a real version 5 backup file goes through it unchanged');
+  {
+    const fixture = parseBackup(readFileSync('scripts/fixtures/backup-v5.json', 'utf8'));
+    check('the version 5 fixture is accepted', fixture.ok, true);
+    if (fixture.ok) {
+      const db = openFileDb();
+      await migrate(db, V5);
+      await restoreBackup(db, fixture.backup);
+      check('fixture loaded into a version 5 database', [versionOf(db), countOf(db, 'cows')], [5, 46]);
+      await migrate(db);
+      check('migrated to 6', versionOf(db), 6);
+      for (const t of BACKUP_TABLES) {
+        const columns = t.columns.map((c) => c.name).join(', ');
+        check(`${t.name}: same rows as the file (${fixture.backup.tables[t.name].length})`,
+          db.raw.prepare(`SELECT ${columns} FROM ${t.name} ORDER BY ${t.orderBy}`).all(), fixture.backup.tables[t.name]);
+      }
+      check('foreign_key_check finds nothing', db.raw.prepare('PRAGMA foreign_key_check').all(), []);
+    }
+  }
+
+  console.log('--- migrate(): a migration that leaves a broken link is rolled back');
+  {
+    // Foreign keys are off during a migration, so SQLite itself would accept this
+    // row. PRAGMA foreign_key_check before the commit is what catches it.
+    const DANGLING = `INSERT INTO calvings (cow_id, date) VALUES (99999, '2026-01-01');`;
+    const db = await seededV5();
+    await migrate(db);
+    const before = snapshotOf(db.raw);
+    let failure = '';
+    try { await migrate(db, [...MIGRATIONS, DANGLING]); } catch (e) { failure = (e as Error).message; }
+    check('it is refused, with a sentence', failure.includes('left a broken link') && failure.includes('calvings'), true);
+    check('nothing was kept: version, schema and rows as before', snapshotOf(db.raw), before);
+    check('foreign keys are ON again after a failed migration', db.raw.prepare('PRAGMA foreign_keys').get(), { foreign_keys: 1 });
+
+    let failed = false;
+    try { await migrate(db, [...MIGRATIONS, BAD]); } catch { failed = true; }
+    check('...also after a migration that throws', [failed, db.raw.prepare('PRAGMA foreign_keys').get()], [true, { foreign_keys: 1 }]);
+  }
+
+  console.log('--- migration 6: rows that break a rule are reported, nothing is changed');
+  {
+    const covered: string[] = [];
+    for (const rule of RULES_V6) {
+      const c = RULE_CASES[rule.name];
+      const db = await seededV5();
+      // The first bad value that a version 5 database let in (it did not check these).
+      // Foreign keys are off while planting: a bad period_start would otherwise be
+      // stopped by the link to its payments, which is not what is being tested.
+      let planted = false;
+      db.raw.exec('PRAGMA foreign_keys = OFF');
+      for (const bad of c.bad) {
+        const { sql, params } = updateOf(c, bad);
+        try { db.raw.prepare(sql).run(...params); planted = true; break; } catch { /* version 5 refused it already */ }
+      }
+      db.raw.exec('PRAGMA foreign_keys = ON');
+      if (!planted) { check(`${rule.name}: version 5 let a bad value in`, false, true); continue; }
+      covered.push(rule.name);
+
+      const before = snapshotOf(db.raw);
+      let error: unknown;
+      try { await migrate(db); } catch (e) { error = e; }
+      const problems = error instanceof DataRulesError ? error.problems : [];
+      const mine = problems.find((p) => p.rule === rule.name);
+      check(`${rule.name}: reported by name, with the row`,
+        [error instanceof DataRulesError, mine?.table, (mine?.count ?? 0) >= 1, (mine?.examples.length ?? 0) >= 1, (mine?.text.length ?? 0) > 0],
+        [true, rule.table, true, true, true]);
+      check(`${rule.name}: not a raw SQLite message`, /constraint failed|SQLITE/i.test((error as Error)?.message ?? ''), false);
+      check(`${rule.name}: nothing changed (version, schema, every row)`, snapshotOf(db.raw), before);
+    }
+    check('every rule was exercised', covered, RULES_V6.map((r) => r.name));
+  }
+
+  console.log('--- migration 6 through the start-up path: report, then fixed data goes through');
+  {
+    const db = await seededV5();
+    db.raw.exec(`UPDATE milk_entries SET litres = -3 WHERE date = '2026-11-02';
+                 UPDATE cows SET birth_date = '2020-02-30' WHERE ear_tag = 1001;
+                 UPDATE cows SET birth_date = 'garbage' WHERE ear_tag = 1002;`);
+    const before = snapshotOf(db.raw);
+    const files = fileStore(db);
+    let failure: unknown;
+    try { await migrateSafely(db, files.store); } catch (e) { failure = e; }
+    check('the update stops with a MigrationFailure', failure instanceof MigrationFailure, true);
+    const d = (failure as MigrationFailure).detail;
+    check('the copy was taken first; nothing needed restoring', [d.copy, d.restore, d.versionBefore, d.versionAfter], ['saved', 'not-needed', 5, 5]);
+    check('data and schema identical to before', snapshotOf(db.raw), before);
+
+    const diagnostic = asDiagnostic(failure);
+    check('the screen says: the update did not start because of the data', startupCase(diagnostic), 'bad-data');
+    check('two rules, three rows',
+      diagnostic.dataProblems.map((p) => [p.rule, p.count]),
+      [['cows_birth_date_is_date', 2], ['milk_entries_litres_not_negative', 1]]);
+    const text = startupText(diagnostic);
+    for (const needle of [
+      'cows: the birth date must be a real date written YYYY-MM-DD (cows_birth_date_is_date), 2 row(s)',
+      'ear_tag=1001', "birth_date='2020-02-30'", "birth_date='garbage'",
+      'milk_entries: the litres must be a whole number, 0 or more (milk_entries_litres_not_negative), 1 row(s)',
+      'date=\'2026-11-02\', litres=-3', 'nothing was changed',
+    ]) {
+      check(`the report says: ${needle}`, text.includes(needle), true);
+    }
+
+    // The family (or the developer) fixes the three entries; the next start goes through.
+    db.raw.exec(`UPDATE milk_entries SET litres = 3 WHERE date = '2026-11-02';
+                 UPDATE cows SET birth_date = '2020-02-29' WHERE ear_tag = 1001;
+                 UPDATE cows SET birth_date = '2020-03-01' WHERE ear_tag = 1002;`);
+    const again = fileStore(db);
+    check('after the fix the update runs', [await migrateSafely(db, again.store), versionOf(db)], [false, 6]);
+    check('...and nothing was lost', [countOf(db, 'cows'), countOf(db, 'breeding_events'), countOf(db, 'payments_received')], [46, 21, 2]);
   }
 
   console.log('--- errors that are not migrations');

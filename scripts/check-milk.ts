@@ -85,6 +85,50 @@ async function main() {
   check('update replaces, no duplicate', [s.totalLitres, s.loggedDays], [3432, 9]);
   check('expected after logging today (6 days left)', s.expectedLitres, Math.round(3432 + (3432 / 9) * 6));
 
+  // ---- A logged day of 0 litres is a LOGGED day ----
+  // A day the dairy did not collect is real data and different from a day nobody
+  // wrote down: it counts as delivered-days-logged, it pulls the average down and
+  // the forecast uses that average. The database accepts 0 (migration 6 refuses
+  // only negatives and non-numbers).
+  {
+    const zeroDb = openTestDb();
+    const zero = zeroDb as unknown as SQLiteDatabase;
+    await migrate(zeroDb);
+    await seedSampleData(zeroDb, today);
+    const base = await loadMilkData(zero, today);
+    const without = summarizePeriod(base.entries, period, today, price); // 8 logged days, today not logged
+
+    await saveMilkEntry(zero, today, 0);
+    const zd = await loadMilkData(zero, today);
+    const withZero = summarizePeriod(zd.entries, period, today, price);
+    check('0 litres is stored as 0', zd.entries.find((e) => e.date === today)?.litres, 0);
+    check('today counts as logged', [withZero.todayLogged, without.todayLogged], [true, false]);
+    check('the "X of 15 days" count goes up by one', [without.loggedDays, withZero.loggedDays], [8, 9]);
+    check('the total does not change', withZero.totalLitres, without.totalLitres);
+    check('the average per logged day goes down (3032 / 9), it is not skipped',
+      [withZero.averageLitres, withZero.averageLitres < without.averageLitres], [3032 / 9, true]);
+    check('the forecast uses that average for the 6 days left',
+      [withZero.expectedLitres, withZero.expectedLitres < without.expectedLitres], [Math.round(3032 + (3032 / 9) * 6), true]);
+    check('the tank starts from the saved 0, not from yesterday', suggestedTankLitres(zd.entries, today), 0);
+    check('the day is in the chart and the day-by-day list', [withZero.litresByDate.has(today), withZero.litresByDate.get(today)], [true, 0]);
+
+    await saveMilkEntry(zero, today, 380);
+    const back = summarizePeriod((await loadMilkData(zero, today)).entries, period, today, price);
+    check('saving again replaces the 0 (still one row for the day)', [back.loggedDays, back.totalLitres], [9, 3412]);
+
+    // A period of only zeros owes nothing, so it gets no record (as before).
+    for (const table of ['payments_received', 'milk_periods', 'milk_entries']) await zero.runAsync(`DELETE FROM ${table}`);
+    await saveMilkEntry(zero, '2026-10-05', 0);
+    await snapshotFinishedPeriods(zero, '2026-11-09', price);
+    check('a finished period with only 0-litre days owes nothing: no period row',
+      (zeroDb.raw.prepare("SELECT COUNT(*) AS n FROM milk_periods WHERE period_start = '2026-10-01'").get() as { n: number }).n, 0);
+
+    // The second line: a negative is refused by the database, with CHECK's own name.
+    let refused = '';
+    try { await saveMilkEntry(zero, today, -1); } catch (e) { refused = (e as Error).message; }
+    check('a negative day is refused by the database', refused, 'CHECK constraint failed: milk_entries_litres_not_negative');
+  }
+
   // ---- A finished period that is not saved yet gets its own record ----
   const later = '2026-11-17'; // 1-15 Nov is over
   data = await loadMilkData(sqlite, later);

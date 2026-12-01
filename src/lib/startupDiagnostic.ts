@@ -6,6 +6,7 @@
 //
 // No phone code here (no expo imports), so scripts/check-migration-safety.ts can test it.
 
+import { DataRulesError, type DataProblem } from '../db/precheck';
 import { MigrationFailure, type CopyState, type RestoreState } from '../db/safeMigrate';
 import { describeError } from './backupDiagnostic';
 
@@ -15,11 +16,13 @@ import { describeError } from './backupDiagnostic';
 export type StartupStage = 'open' | 'copy' | 'migrate' | 'init';
 
 // What the person on the screen needs to know:
+//  bad-data      - the update did not start: some saved rows break a rule the update
+//                  adds (src/db/precheck.ts). Nothing was changed.
 //  old-data-kept - the update failed, the data is back at the old version
 //  untouched     - the update did not start (or there was no data yet)
 //  at-risk       - the update failed AND the old data could not be put back
 //  unknown       - the file could not be opened at all; nothing is known
-export type StartupCase = 'old-data-kept' | 'untouched' | 'at-risk' | 'unknown';
+export type StartupCase = 'bad-data' | 'old-data-kept' | 'untouched' | 'at-risk' | 'unknown';
 
 // Facts only the phone knows, collected by src/lib/startupFiles.ts.
 export type StartupContext = {
@@ -42,6 +45,7 @@ export type StartupDiagnostic = StartupContext & {
   copyName: string | null;
   restore: RestoreState | null;
   restoreError: { name: string; message: string } | null;
+  dataProblems: DataProblem[];  // rows breaking the new rules; empty for every other failure
 };
 
 // Thrown out of initDatabase / SQLiteProvider; the root layout catches it and
@@ -82,6 +86,7 @@ export function toStartupError(
       copyName: d.copyName,
       restore: d.restore,
       restoreError: d.restoreError === null ? null : describeError(d.restoreError),
+      dataProblems: e.original instanceof DataRulesError ? e.original.problems : [],
     });
   }
 
@@ -98,6 +103,7 @@ export function toStartupError(
     copyName: null,
     restore: null,
     restoreError: null,
+    dataProblems: [],
   });
 }
 
@@ -105,6 +111,7 @@ export function startupCase(d: StartupDiagnostic): StartupCase {
   if (d.stage === 'copy') return 'untouched';
   if (d.stage === 'migrate') {
     if (d.restore === 'failed') return 'at-risk';
+    if (d.dataProblems.length > 0) return 'bad-data';
     if (d.copy === 'not-needed') return 'untouched'; // a new, empty database
     return 'old-data-kept';
   }
@@ -130,6 +137,18 @@ const RESTORE_TEXT: Record<RestoreState, string> = {
   failed: 'FAILED (the database may be between two versions; keep the safety copy)',
 };
 
+// One block per broken rule, so the owner can find and fix each row.
+function dataProblemLines(problems: DataProblem[]): string[] {
+  if (problems.length === 0) return [];
+  const lines = [`rows that break the new rules (nothing was changed): ${problems.length} rule(s)`];
+  for (const p of problems) {
+    lines.push(`- ${p.table}: ${p.text} (${p.rule}), ${p.count} row(s)`);
+    for (const example of p.examples) lines.push(`    ${example}`);
+    if (p.count > p.examples.length) lines.push(`    ... and ${p.count - p.examples.length} more`);
+  }
+  return lines;
+}
+
 export function startupText(d: StartupDiagnostic): string {
   const unknown = '(unknown)';
   const lines = [
@@ -149,6 +168,7 @@ export function startupText(d: StartupDiagnostic): string {
     `restore error: ${d.restoreError ? `${d.restoreError.name}: ${d.restoreError.message}` : '(none)'}`,
     `database file: ${d.databasePath ?? unknown}`,
     `database size: ${d.databaseSize ?? unknown}`,
+    ...dataProblemLines(d.dataProblems),
     `stack:\n${d.stack ?? '(none)'}`,
   ];
   return lines.join('\n');

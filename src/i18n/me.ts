@@ -298,6 +298,7 @@ Prije toga aplikacija sačuva kopiju onoga što je sada na telefonu, unutar apli
   // (src/components/StartupErrorScreen.tsx). Written for the family, no technical words.
   startup: {
     title: 'Herdly ne može da otvori vaše podatke',
+    badData: 'Ažuriranje podataka nije počelo, jer neki upisani podaci ne prate nova pravila (na primjer datum koji ne postoji). Ništa nije promijenjeno: vaše krave, mlijeko i isplate su na svom mjestu. Pošaljite izvještaj o grešci. U njemu piše tačno koji su upisi u pitanju.',
     oldDataKept: 'Ažuriranje podataka nije uspjelo, pa je sve vraćeno kako je bilo prije ažuriranja. Vaše krave, mlijeko i isplate su na svom mjestu. Zatvorite aplikaciju i otvorite je ponovo. Ako se ovo ponovi, pošaljite izvještaj o grešci.',
     untouched: 'Ažuriranje podataka nije moglo da počne, a ništa nije promijenjeno. Provjerite ima li dovoljno slobodnog mjesta na telefonu, pa zatvorite aplikaciju i otvorite je ponovo. Ako se ovo ponovi, pošaljite izvještaj o grešci.',
     atRisk: 'Ažuriranje podataka nije uspjelo, a stare podatke nije bilo moguće vratiti. Ne brišite aplikaciju i ne brišite njene podatke. Pošaljite izvještaj o grešci i fajl s podacima da bi se moglo spasiti ono što je u njima.',

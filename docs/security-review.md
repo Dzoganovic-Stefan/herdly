@@ -55,7 +55,7 @@ The manifest still requests `INTERNET`. The code makes no network calls (checked
 
 **Update 2026-11-30:** decided as recommended, in a different form: INTERNET is removed in the `preview` and `production` EAS profiles only and kept in `development` (Metro needs it). What was checked and how to verify the built file: `docs/release.md` sections 2 and 6.
 
-### D5. The database does not enforce everything the forms enforce
+### D5. The database does not enforce everything the forms enforce: DONE (2026-12-01, migration 6)
 Checked by writing bad rows straight into a fresh database (probe run, 2026-11-29). The CHECK constraints and foreign keys that exist all hold; the gaps are things only the forms guard:
 
 | Table / column | Database accepts | Reachable from the UI? |
@@ -72,6 +72,8 @@ Everything that is a closed list is enforced by the database: breed, status, met
 Adding the missing CHECKs needs a migration that rebuilds tables (SQLite cannot add a CHECK to an existing column). It is doable but touches every table holding real data, so I did not do it blind. Recommendation: do it together with the import (D1), because an import is the one write path that bypasses the forms, and the safest import is "insert inside the same constraints".
 
 **Update 2026-11-30:** the import (D1) now validates every one of the gaps in this table itself (negative or text litres, bad dates, ear tag 0, price and period out of range, own-mother), so a backup file cannot bring bad values in. The database itself still does not enforce them for other write paths; the CHECK migration is still open.
+
+**Update 2026-12-01:** migration 6 adds the CHECKs. Every gap in the table above is now a named CHECK in the database, except `payment_period_days` (still only the forms and the import guard it, 1 to 31). One decision differs from the table: `litres` may be **0**, because a day the dairy did not collect is a real logged day (`docs/screens.md`); only negatives and non-numbers are refused. The tables are rebuilt with foreign keys off, in one transaction, with `PRAGMA foreign_key_check` before the commit, because a rebuild with foreign keys on would cascade-delete every event and payment. Old rows that break a rule are reported by name and row before anything starts (nothing is changed). The import's rules are at least as strict as the CHECKs and a test fails if they are not. Details: `docs/data-model.md` ("Rules the database enforces"). Not covered by the Node tests: the same rebuild on expo-sqlite's SQLite build, see `docs/release.md`, item 9.
 
 ### D6. A failed update has no safety copy and no error screen: DONE (2026-12-01)
 Each migration runs in a transaction, so a failing one rolls back. But with two migrations waiting, the first can be committed and the second can fail, which leaves the database between two versions; and if the start-up threw, the app stayed on a blank splash screen with no explanation.

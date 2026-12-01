@@ -5,9 +5,13 @@
 // This file has no phone-specific code (no files, no share sheet), so the
 // check script can run it in plain Node. The phone part is src/lib/backupFiles.ts.
 //
-// IMPORTANT for whoever adds migration 6: add the new column to BACKUP_TABLES
-// below. `npm run check:backup` compares this list with the real database and
-// fails if they differ.
+// IMPORTANT for whoever adds a migration: add the new column or the new CHECK
+// to BACKUP_TABLES below. `npm run check:backup` compares the columns with the
+// real database, and for every rule in RULES_V6 (src/db/schema.ts) proves that a
+// value the database refuses is refused here first. The import's rules may be
+// STRICTER than the database's (ranges, 1900-2100), never looser: a row the
+// import lets through and the database refuses would only show up as a failed
+// restore, after the safety copy was already taken.
 
 import appConfig from '../../app.json';
 import { MIGRATIONS } from './schema';
@@ -83,7 +87,7 @@ export const BACKUP_TABLES: { name: TableName; columns: Column[]; orderBy: strin
       date('period_start'),
       date('period_end'),
       { name: 'litres', kind: 'int', min: 0, max: 1_000_000 },
-      { name: 'price_per_litre_eur', kind: 'real', min: 0, max: 1000 },
+      { name: 'price_per_litre_eur', kind: 'real', min: 0, max: 1000, minExclusive: true }, // CHECK: above 0
       { name: 'amount_due_eur', kind: 'real', min: 0, max: 100_000_000 },
     ],
   },
