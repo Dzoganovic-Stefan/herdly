@@ -5,6 +5,7 @@
 //  - the real app id is com.dzoganovic.herdly (permanent, see docs/release.md),
 //    used by preview and production only; development is a separate app
 //    (com.dzoganovic.herdly.dev, own name, own database);
+//  - the development app has its own icons, different from the real ones;
 //  - INTERNET is removed in preview and production, and ONLY there;
 //  - nothing in src/ talks to the network (the reason removing INTERNET is safe);
 //  - signing keys cannot be committed;
@@ -13,7 +14,7 @@
 // It checks the intent. The manifest of the BUILT file must still be checked
 // by hand (docs/release.md, "Verify the permissions in the built file").
 
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { initDatabaseWith } from '../src/db/init';
@@ -38,6 +39,7 @@ function check(name: string, actual: unknown, expected: unknown) {
 
 const INTERNET = 'android.permission.INTERNET';
 const read = (path: string) => readFileSync(path, 'utf8');
+const read1 = (path: string) => readFileSync(path); // raw bytes, for the icons
 const appJson = JSON.parse(read('app.json')).expo;
 const eas = JSON.parse(read('eas.json'));
 
@@ -90,7 +92,7 @@ async function main() {
   check('release: scheme', release.scheme, 'herdly');
   check('development: android.package ends in .dev', dev.android.package, `${REAL}.dev`);
   check('development: ios.bundleIdentifier ends in .dev', dev.ios.bundleIdentifier, `${REAL}.dev`);
-  check('development: its own name, so the icons can be told apart', dev.name, 'Herdly Dev');
+  check('development: its own name', dev.name, 'Herdly Dev');
   check('development: its own link scheme', dev.scheme, 'herdly-dev');
   check('the two ids differ', release.android.package !== dev.android.package, true);
   // Safe side: nothing set, or a typo, must never produce the real id.
@@ -116,6 +118,16 @@ async function main() {
   check('production builds the real id', configWith(production.env.HERDLY_VARIANT).android.package, REAL);
   check('development builds the .dev id', configWith(development.env.HERDLY_VARIANT).android.package, `${REAL}.dev`);
 
+  console.log('\n== icons: the development app must not look like the real one ==');
+  const iconFiles = (c: typeof appJson): string[] => [
+    c.icon, c.android.adaptiveIcon.foregroundImage, c.android.adaptiveIcon.backgroundImage, c.android.adaptiveIcon.monochromeImage,
+  ];
+  const realIcons = iconFiles(release), devIcons = iconFiles(dev);
+  check('preview/production keep the real icons from app.json', realIcons, iconFiles(appJson));
+  check('the development icon files all exist', devIcons.every((f) => existsSync(f)), true);
+  check('every development icon is a different file from the real one', devIcons.map((f, i) => f !== realIcons[i]), [true, true, true, true]);
+  check('...and has different content (not a copy)', devIcons.map((f, i) => read1(f).equals(read1(realIcons[i]))), [false, false, false, false]);
+
   console.log('\n== permissions (the intent) ==');
   const without = dev.android.blockedPermissions as string[];
   const withBlock = release.android.blockedPermissions as string[];
@@ -125,7 +137,7 @@ async function main() {
     check(`${permission} is removed in both`, without.includes(permission) && withBlock.includes(permission), true);
   }
   check('only INTERNET differs between the two', withBlock.filter((p) => !without.includes(p)), [INTERNET]);
-  const strip = (c: typeof appJson) => ({ ...c, name: 0, scheme: 0, ios: { ...c.ios, bundleIdentifier: 0 }, android: { ...c.android, package: 0, blockedPermissions: 0 } });
+  const strip = (c: typeof appJson) => ({ ...c, name: 0, scheme: 0, icon: 0, ios: { ...c.ios, bundleIdentifier: 0 }, android: { ...c.android, package: 0, blockedPermissions: 0, adaptiveIcon: 0 } });
   check('everything else in the config is untouched (release)', strip(release), strip(appJson));
   check('everything else in the config is untouched (development)', strip(dev), strip(appJson));
 
