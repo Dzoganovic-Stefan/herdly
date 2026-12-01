@@ -36,6 +36,17 @@
       "expo-sqlite",
       "expo-font",
       "expo-splash-screen"
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "6dd7ee0c-69f4-4016-bf94-c1b0f432c9b5"
+      }
+    },
+    "owner": "dzoganovics"
   }
 }
