@@ -12,7 +12,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { DATABASE_NAME, initDatabase } from '../db';
+import { StartupErrorBoundary } from '../components/StartupErrorBoundary';
+import { DATABASE_NAME, failStartup, initDatabase } from '../db';
 import { colors } from '../theme';
 
 // Keep the splash screen visible until the fonts are loaded,
@@ -43,15 +44,19 @@ export default function RootLayout() {
     <>
       <StatusBar style="dark" />
       {/* Opens (and on first run creates) the local database; screens get it
-          with useSQLiteContext(). Works fully offline. */}
-      <SQLiteProvider databaseName={DATABASE_NAME} onInit={initDatabase}>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
-          }}
-        />
-      </SQLiteProvider>
+          with useSQLiteContext(). Works fully offline. If it cannot be opened
+          or updated, the boundary shows a readable error screen instead of a
+          dead splash screen. */}
+      <StartupErrorBoundary>
+        <SQLiteProvider databaseName={DATABASE_NAME} onInit={initDatabase} onError={failStartup}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.background },
+            }}
+          />
+        </SQLiteProvider>
+      </StartupErrorBoundary>
     </>
   );
 }

@@ -118,13 +118,13 @@ In **development** `INTERNET` must be present (and so are a few debug ones); tha
 
 ## 7. The path to a first launch (confirmed in code)
 
-`npm run check:config` runs the real start-up code (`initDatabase`) on a brand-new database with `__DEV__` false, the way a preview or production build does:
+`npm run check:config` runs the real start-up code (`initDatabaseWith` in `src/db/init.ts`, which `initDatabase` calls) on a brand-new database with `__DEV__` false, the way a preview or production build does:
 
 - every migration (`MIGRATIONS`, now 5) is applied in order and `PRAGMA user_version` ends at the number of migrations;
 - the settings row exists with the defaults (farm "Moja farma", dairy "Moja mljekara", EUR 0.42, 15 days, language Montenegrin);
-- there are no cows, no milk entries and no payments: the sample seed only runs when `__DEV__` is true and the database is new (`src/db/index.ts`);
+- there are no cows, no milk entries and no payments: the sample seed only runs when `__DEV__` is true and the database is new (`src/db/init.ts`);
 - starting a second time changes nothing;
-- the buttons that wipe data or recreate the sample herd exist only inside the `__DEV__` block of the Settings screen, and the only files that call the seed or wipe functions are `db/seed.ts`, `db/index.ts` and `settings.tsx`.
+- the buttons that wipe data or recreate the sample herd exist only inside the `__DEV__` block of the Settings screen, and the only files that call the seed or wipe functions are `db/seed.ts`, `db/init.ts` and `settings.tsx`.
 
 `npm run check:empty-db` separately loads every screen's data on an empty database and checks nothing shows `NaN`, `Infinity` or `-0`. `docs/screens.md` ("Empty states") says what each screen shows with an empty herd.
 
@@ -139,7 +139,9 @@ Expo Go cannot prove these, and Node cannot either. Do all of them on the first 
 5. **First launch on an empty database with all migrations.** Fresh install of the preview APK on a phone that never had Herdly: Home shows the "No cows yet" card, Settings shows the default names, Cows and Milk have their empty states, nothing is a sample.
 6. **An update over an installed app keeps the data** (the real app, `com.dzoganovic.herdly`: preview over preview). Enter a cow, bump the version, build preview again, install it over the old one with `adb install -r` or the download. The cow is still there. This is also the test for the signing key (section 5).
 7. **Uninstall, reinstall, restore.** Save a copy, uninstall, install, restore from the copy: everything is back.
-8. **The safety copy taken before a migration: NOT BUILT YET.** The safety copy that exists today is taken before an *import*, not before a *migration*. A copy before a migration (`docs/security-review.md`, D6) was only proposed. Until it exists, a migration that fails is rolled back by SQLite (the data stays), but the app keeps no extra copy and shows no error screen. When D6 is built, test it here: install the old build with data, install a build with a new migration over it, check that the "before" copy exists and that the data is intact.
+8. **The safety copy taken before a migration (D6).** Built; `npm run check:migration-safety` tests the logic in Node, but the copy and restore go through expo-sqlite's backup function and the share sheet, which only a phone can test. Do it once on a preview build, and again whenever `src/lib/startupFiles.ts` changes:
+   - Use a throwaway install, never the family's phone. Install a build with data in it (a few cows, some milk). Add a test migration to the end of `MIGRATIONS` (for example `ALTER TABLE cows ADD COLUMN test_note TEXT;`), build, install over the old one. The app opens, the cows are there, and `herdly-before-v<N>.db` exists (Android Studio Device Explorer, or `adb shell run-as com.dzoganovic.herdly ls files/SQLite`).
+   - Failure path: make that test migration fail on purpose (a broken statement as a second new entry after a good one). The app must show the "Herdly cannot open your data" screen, not a splash; after closing and reopening, the cows must still be there with the old version (the first, good migration undone). Both buttons must open a share sheet; the file sent by "Send the data file" must open in a SQLite viewer and show the cows.
 
 ### History of the import problem in Expo Go (so nobody repeats it)
 

@@ -52,6 +52,20 @@ Migration 4 replaced the old `payments` table (one row per period, "paid" just b
 
 The seed script must be easy to delete once the family enters real data ("Reset sample data" and "Start empty" are in the Developer section of the Settings tab, shown in development builds only).
 
+## Start-up safety net (migration copy and error screen)
+
+Code: `src/db/safeMigrate.ts` (the decisions), `src/db/init.ts` (the start-up steps), `src/lib/startupFiles.ts` (the files on the phone), `src/lib/startupDiagnostic.ts` (the report text) and `src/components/StartupErrorScreen.tsx`.
+
+- **When a copy is taken:** only when the database has data (`user_version` 1 or more) AND at least one migration is waiting. A start with nothing to migrate takes no copy (it would overwrite the last useful one). A brand-new database (version 0) has nothing to protect and gets none.
+- **What the copy is:** a second database file next to `herdly.db`, `herdly-before-v<N>.db`, where N is the version the database was at. It is made with SQLite's backup function (a consistent snapshot of the open database) and checked (its `user_version` must be N). It lives in the app's SQLite folder, so it is as safe as the database itself, and no safer: uninstalling the app deletes both.
+- **If the copy cannot be made** (for example the phone is full), no migration is tried: the data stays exactly as it was and the error screen is shown.
+- **If a migration fails:** each migration is its own transaction, so SQLite rolls the failing one back. When the version is unchanged, nothing else is needed. When it moved (two migrations were waiting, the first was committed, the second failed), the copy is put back, and the version is read again to prove it is N. Then the error screen is shown. The next start tries again (the same failure shows the same screen).
+- **If the restore fails too:** the good copy is NOT overwritten at the next start, because the half-migrated database is copied under its own version number (`herdly-before-v<N+1>.db`). The error screen then tells the family not to delete the app, and to send the data file.
+- **After a success:** the copy stays and the copies of other versions are deleted: one generation back.
+- **The error screen:** shown instead of the app when the database cannot be opened or updated. It says in plain words which of four situations it is (old data kept, update never started, old data NOT recovered, unknown) and has two buttons: the error report as text (the same text share the backup import report uses) and the database file (the same share sheet the backup uses). The report has the stack trace; the screen has none. Report format: `startupText()`, same "name: value" lines as the import report, in English.
+- **Not restorable by the app yet:** the copy is only a safety net for the developer and for a future "restore" button. Nothing in the app reads `herdly-before-v<N>.db` back after a restart except the failed-migration path above.
+- **Tested by:** `npm run check:migration-safety` (deliberately failing migrations against the seeded herd; Node only, so the phone's own copy/restore through expo-sqlite is tested by hand, see `docs/release.md`).
+
 ## Backup file
 
 Settings > Backup writes the whole database as one JSON file, `herdly-2026-11-30.json` (the date is the farm's local day). Code: `src/db/backup.ts` (what is in the file) and `src/lib/backupFiles.ts` (writing it and the share sheet).

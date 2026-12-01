@@ -16,8 +16,18 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { initDatabase } from '../src/db';
+import { initDatabaseWith } from '../src/db/init';
 import { MIGRATIONS, DEFAULT_SETTINGS } from '../src/db/schema';
+import type { SafetyCopyStore } from '../src/db/safeMigrate';
+
+// A new database and an up-to-date one have nothing to copy: any call fails the test.
+const noCopyExpected: SafetyCopyStore = {
+  async save() { throw new Error('no safety copy was expected here'); },
+  async restore() { throw new Error('no restore was expected here'); },
+  async removeOthers() { throw new Error('no cleanup was expected here'); },
+};
+const noContext = () => ({ app: 'test', platform: 'node', time: '', databasePath: null, databaseSize: null });
+const initDatabase = (db: unknown) => initDatabaseWith(db as never, noCopyExpected, noContext);
 
 let failures = 0;
 function check(name: string, actual: unknown, expected: unknown) {
@@ -163,8 +173,8 @@ async function main() {
   const callers = sourceFiles('src')
     .filter((f) => /seedSampleData|resetSampleData|wipeAllData/.test(read(f).replace(/\/\/.*$/gm, ''))) // comments do not count
     .map((f) => f.replace(/\\/g, '/')).sort();
-  check('sample data is touched only in db/seed, db/index and settings', callers,
-    ['src/app/(tabs)/settings.tsx', 'src/db/index.ts', 'src/db/seed.ts']);
+  check('sample data is touched only in db/seed, db/init and settings', callers,
+    ['src/app/(tabs)/settings.tsx', 'src/db/init.ts', 'src/db/seed.ts']);
   const settingsScreen = read('src/app/(tabs)/settings.tsx');
   const devBlock = settingsScreen.slice(settingsScreen.indexOf('{__DEV__ && ('));
   check('the buttons that wipe data are inside the __DEV__ block', /resetSampleData[\s\S]*wipeAllData/.test(devBlock), true);

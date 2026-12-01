@@ -73,8 +73,12 @@ Adding the missing CHECKs needs a migration that rebuilds tables (SQLite cannot 
 
 **Update 2026-11-30:** the import (D1) now validates every one of the gaps in this table itself (negative or text litres, bad dates, ear tag 0, price and period out of range, own-mother), so a backup file cannot bring bad values in. The database itself still does not enforce them for other write paths; the CHECK migration is still open.
 
-### D6. A failed update has no safety copy and no error screen
-Each migration runs in a transaction, so a failing one rolls back and the data stays as it was. But the app does not copy the database before migrating, and if the database fails to open, `SQLiteProvider` has no error handling, so the user would see a crash or blank screen with no explanation. Cheap fix once the export exists: copy `herdly.db` to `herdly-before-v<N>.db` before a migration, and show a plain "could not open the herd data, please contact..." screen. Small, but it changes start-up, so it is your call.
+### D6. A failed update has no safety copy and no error screen: DONE (2026-12-01)
+Each migration runs in a transaction, so a failing one rolls back. But with two migrations waiting, the first can be committed and the second can fail, which leaves the database between two versions; and if the start-up threw, the app stayed on a blank splash screen with no explanation.
+
+Built: before any migration runs (and only when one is waiting and the database has data) the database is copied to `herdly-before-v<N>.db`; a failed migration is followed by a restore of that copy and a check that the version is back at N; the newest copy is kept after a success (one generation back); a failed copy stops the update before it starts. If the database cannot be opened or updated, the root layout shows a plain-language screen (four cases) with two buttons that send the error report (stack trace included) and the database file through the share sheet. Details: `docs/data-model.md` ("Start-up safety net"). Tested by `npm run check:migration-safety`; the phone-only part (backup function, files, share sheet) needs the manual test in `docs/release.md`, item 8.
+
+Not covered: a database that is corrupt at the file level (the copy would be of a corrupt file; there is no integrity check at start-up), and the copy is lost with the app if it is uninstalled.
 
 ### D7. Foreign keys depend on one line being run at start-up
 `PRAGMA foreign_keys = ON` is executed in `migrate()` at every start, on the one connection the app uses. SQLite does not keep this setting in the file. It is correct today; it would silently stop protecting if a second connection were ever opened. Worth a note in the code rather than a change. (Not touched.)
@@ -116,7 +120,7 @@ Where the data is: one SQLite file, `herdly.db`, in the app's private storage on
 | Restore to a new device by Android | **Unreliable** | Allowed by the manifest (`allowBackup`), but untested; I would not promise it to the family. |
 | Update signed with a different key | **Lost** | Android forces an uninstall first (D2). |
 | Phone storage full / SQLite file corrupted | **Lost or partly lost** | No second copy, no integrity check at start. |
-| A future migration fails | Kept (rolled back), but the app may not start | No pre-migration copy, no error screen (D6). |
+| A future migration fails | Kept: rolled back, or the pre-migration copy is put back; the error screen explains and lets the family send the report and the file | Built (D6). The copy is inside the app and is lost on uninstall. |
 
 Who is hurt: a family that keeps the breeding history, withdrawal dates and the dairy's payments only in this app. Calving dates and payment history cannot be reconstructed from memory.
 
@@ -167,5 +171,5 @@ All rows of all tables, exactly as stored (so archived animals and their history
 ### Order I would do things in
 1. D2 (package name, keystore) before any APK is handed out.
 2. D1 (export/import) before the family enters real data.
-3. D5 + D6 together with the import work.
+3. D5 + D6 together with the import work (D6 done 2026-12-01).
 4. D3/D4 once the above exist, so the decision is made with a real backup in place.

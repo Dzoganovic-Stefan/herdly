@@ -294,6 +294,22 @@ Prije toga aplikacija sačuva kopiju onoga što je sada na telefonu, unutar apli
       confirm: 'Obriši i nastavi',
     },
   },
+  // Shown instead of the app when the database could not be opened or updated
+  // (src/components/StartupErrorScreen.tsx). Written for the family, no technical words.
+  startup: {
+    title: 'Herdly ne može da otvori vaše podatke',
+    oldDataKept: 'Ažuriranje podataka nije uspjelo, pa je sve vraćeno kako je bilo prije ažuriranja. Vaše krave, mlijeko i isplate su na svom mjestu. Zatvorite aplikaciju i otvorite je ponovo. Ako se ovo ponovi, pošaljite izvještaj o grešci.',
+    untouched: 'Ažuriranje podataka nije moglo da počne, a ništa nije promijenjeno. Provjerite ima li dovoljno slobodnog mjesta na telefonu, pa zatvorite aplikaciju i otvorite je ponovo. Ako se ovo ponovi, pošaljite izvještaj o grešci.',
+    atRisk: 'Ažuriranje podataka nije uspjelo, a stare podatke nije bilo moguće vratiti. Ne brišite aplikaciju i ne brišite njene podatke. Pošaljite izvještaj o grešci i fajl s podacima da bi se moglo spasiti ono što je u njima.',
+    unknown: 'Podaci se sada ne mogu otvoriti. Ništa nije obrisano. Ne brišite aplikaciju. Zatvorite je i otvorite ponovo; ako se ovo ponovi, pošaljite izvještaj o grešci i fajl s podacima.',
+    reportButton: 'Pošalji izvještaj o grešci',
+    databaseButton: 'Pošalji fajl s podacima',
+    databaseNote: 'Fajl s podacima sadrži sve vaše krave i mlijeko. Pošaljite ga samo osobi kojoj vjerujete.',
+    shareUnavailable: 'Ovaj telefon ne može slati fajlove iz aplikacije.',
+    shareFailed: 'Slanje nije uspjelo. Pokušajte ponovo.',
+    shareTitle: 'Herdly fajl s podacima',
+    reportTitle: 'Herdly izvještaj o grešci',
+  },
   milk: {
     title: 'Mlijeko',
     subtitle: (dairy, n) => `${dairy} preuzima svaki dan · isplata svakih ${days(n)}`,

@@ -30,15 +30,16 @@ function removeOldBackupFiles(): void {
 }
 
 // Opens the share sheet for a file. Throws 'share-unavailable' when the phone cannot share files.
-async function shareJsonFile(file: File): Promise<void> {
+// Also used by the start-up error screen (src/lib/startupFiles.ts) to send the database file.
+export async function shareFile(file: File, mimeType: string, uti: string, dialogTitle: string): Promise<void> {
   if (!(await Sharing.isAvailableAsync())) throw new Error('share-unavailable');
   // Resolves when the share sheet closes (Android may resolve earlier), so a
   // cache file is deleted at the next export, not here: a share target may still be reading it.
-  await Sharing.shareAsync(file.uri, {
-    mimeType: 'application/json',
-    UTI: 'public.json',
-    dialogTitle: t.settings.backup.shareTitle,
-  });
+  await Sharing.shareAsync(file.uri, { mimeType, UTI: uti, dialogTitle });
+}
+
+function shareJsonFile(file: File): Promise<void> {
+  return shareFile(file, 'application/json', 'public.json', t.settings.backup.shareTitle);
 }
 
 // Builds the backup, writes it to the app's cache and opens the share sheet.

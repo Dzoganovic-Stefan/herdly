@@ -283,6 +283,22 @@ Just before that, the app saves a copy of what is on the phone now, inside the a
       confirm: 'Delete and continue',
     },
   },
+  // Shown instead of the app when the database could not be opened or updated
+  // (src/components/StartupErrorScreen.tsx). Written for the family, no technical words.
+  startup: {
+    title: 'Herdly cannot open your data',
+    oldDataKept: 'Updating the data did not work, so it was put back the way it was before the update. Your cows, milk and payments are all still there. Close the app and open it again. If this happens again, send the error report.',
+    untouched: 'The update of the data could not start, and nothing was changed. Check that the phone has enough free space, then close the app and open it again. If this happens again, send the error report.',
+    atRisk: 'Updating the data did not work, and the old data could not be put back. Do not delete the app and do not clear its data. Send the error report and the data file so that what is in them can be saved.',
+    unknown: 'The data cannot be opened right now. Nothing was deleted. Do not delete the app. Close it and open it again; if this happens again, send the error report and the data file.',
+    reportButton: 'Send the error report',
+    databaseButton: 'Send the data file',
+    databaseNote: 'The data file holds all your cows and milk. Send it only to a person you trust.',
+    shareUnavailable: 'This phone cannot send files from the app.',
+    shareFailed: 'Sending did not work. Try again.',
+    shareTitle: 'Herdly data file',
+    reportTitle: 'Herdly error report',
+  },
   milk: {
     title: 'Milk',
     subtitle: (dairy: string, days: number) => `${dairy} collects daily · paid every ${days} days`,
