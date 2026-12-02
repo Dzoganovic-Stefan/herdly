@@ -5,7 +5,8 @@
 //  - the real app id is com.dzoganovic.herdly (permanent, see docs/release.md),
 //    used by preview and production only; development is a separate app
 //    (com.dzoganovic.herdly.dev, own name, own database);
-//  - the development app has its own icons, different from the real ones;
+//  - the real icons are the Herdly cow (not the stock Expo template) and sit inside the
+//    adaptive icon safe area; the development app has its own icons, different from them;
 //  - INTERNET is removed in preview and production, and ONLY there;
 //  - nothing in src/ talks to the network (the reason removing INTERNET is safe);
 //  - signing keys cannot be committed;
@@ -16,6 +17,8 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { readPng, type Image } from './png';
+import { COW_PATHS } from './cowShape';
 import { DatabaseSync } from 'node:sqlite';
 import { initDatabaseWith } from '../src/db/init';
 import { MIGRATIONS, DEFAULT_SETTINGS } from '../src/db/schema';
@@ -117,6 +120,71 @@ async function main() {
   check('preview builds the real id', configWith(preview.env.HERDLY_VARIANT).android.package, REAL);
   check('production builds the real id', configWith(production.env.HERDLY_VARIANT).android.package, REAL);
   check('development builds the .dev id', configWith(development.env.HERDLY_VARIANT).android.package, `${REAL}.dev`);
+
+  console.log('\n== icons: the real ones are the Herdly cow, not the stock template ==');
+  // The old placeholders were an Expo template (blue chevron, construction guides). A pixel
+  // check cannot tell "a cow" from "a chevron", but it can tell the Herdly colours from the
+  // template's, and where the artwork sits. scripts/make-icons.ts draws all of these.
+  const BG = [0xfb, 0xf3, 0xea], PRIMARY = [0x7a, 0x3e, 0x12];
+  const at = (img: Image, x: number, y: number) => Array.from(img.px.subarray((y * img.w + x) * 4, (y * img.w + x) * 4 + 4));
+  const near = (c: number[], want: number[], tol = 3) => want.every((v, k) => Math.abs(c[k] - v) <= tol);
+  const SAFE = 0.5 * (66 / 108); // radius of the always-visible circle of an adaptive icon, as a share of its width
+  // Counts pixels by kind. `outside` = visible (alpha > 0) pixels beyond the safe circle.
+  function stats(img: Image) {
+    let primary = 0, other = 0, outside = 0, clear = 0;
+    for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) {
+      const px = at(img, x, y);
+      if (px[3] === 0) { clear++; continue; }
+      if (Math.hypot(x + 0.5 - img.w / 2, y + 0.5 - img.h / 2) > img.w * SAFE) outside++;
+      if (near(px, PRIMARY, 40)) primary++;
+      if (px[3] < 255) continue; // soft edge of a transparent icon: the colour underneath is still primary
+      // An opaque pixel must lie on the straight line between the cream and the brown
+      // (a smoothed edge); anything else is a third colour, a gradient or a guide line.
+      const a = (BG[0] - px[0]) / (BG[0] - PRIMARY[0]);
+      if (!near(px, BG.map((v, k) => v + (PRIMARY[k] - v) * a), 6)) other++;
+    }
+    return { primary, other, outside, clear };
+  }
+  const ICONS: [string, number][] = [
+    [appJson.icon, 1024], [appJson.android.adaptiveIcon.foregroundImage, 512], [appJson.android.adaptiveIcon.backgroundImage, 512],
+    [appJson.android.adaptiveIcon.monochromeImage, 432], ['./assets/splash-icon.png', 1024], [appJson.web.favicon, 48],
+  ];
+  // A file that is not a plain 8-bit PNG is not one of ours either (the template's splash was a palette PNG).
+  const png = (path: string) => {
+    try { return readPng(path); }
+    catch (e) { console.log(`FAIL ${path} is not a plain 8-bit RGB/RGBA PNG: ${(e as Error).message}`); process.exit(1); }
+  };
+  check('the icon files have the right sizes', ICONS.map(([f]) => [png(f).w, png(f).h]), ICONS.map(([, s]) => [s, s]));
+
+  const main = png(appJson.icon), fg = png(appJson.android.adaptiveIcon.foregroundImage);
+  const bg = png(appJson.android.adaptiveIcon.backgroundImage), mono = png(appJson.android.adaptiveIcon.monochromeImage);
+  const splash = png('./assets/splash-icon.png'), fav = png(appJson.web.favicon);
+  check('icon.png: background colour #FBF3EA in all four corners', [[0, 0], [1023, 0], [0, 1023], [1023, 1023]].map(([x, y]) => near(at(main, x, y), BG, 0)), [true, true, true, true]);
+  check('icon.png: opaque (no alpha channel, iOS rejects it)', read1(appJson.icon)[25], 2);
+  check('icon.png: the cow is drawn in primary #7A3E12', stats(main).primary > 30000, true);
+  check('icon.png: only the two brand colours (no gradients, no guides)', stats(main).other, 0);
+  check('icon.png: the cow does not touch the edge (centre pixel row 20 is background)', near(at(main, 512, 20), BG, 0), true);
+
+  const fgStats = stats(fg);
+  check('foreground: transparent corners, cow in primary', [at(fg, 0, 0)[3], fgStats.primary > 4000], [0, true]);
+  check('foreground: nothing visible outside the safe circle', fgStats.outside, 0);
+  check('foreground: only the brand colour', fgStats.other, 0);
+  check('background: one flat #FBF3EA', [at(bg, 0, 0), at(bg, 255, 255), at(bg, 511, 511)].map((c) => near(c, BG, 0)), [true, true, true]);
+  check('background: the same colour as app.json adaptiveIcon.backgroundColor', '#FBF3EA', appJson.android.adaptiveIcon.backgroundColor.toUpperCase());
+  const monoStats = stats(mono);
+  check('monochrome: transparent corners, a shape in the middle, inside the safe circle', [at(mono, 0, 0)[3], monoStats.clear > 100000, monoStats.outside], [0, true, 0]);
+  check('splash-icon.png: transparent corners and the cow in primary', [at(splash, 0, 0)[3], stats(splash).primary > 30000], [0, true]);
+  check('splash: app.json gives it the #FBF3EA background', JSON.stringify(appJson.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-splash-screen')?.[1]),
+    JSON.stringify({ image: './assets/splash-icon.png', imageWidth: 200, backgroundColor: '#FBF3EA' }));
+  check('favicon.png: Herdly colours, cow in primary', [near(at(fav, 0, 0), BG, 0), stats(fav).primary > 150], [true, true]);
+
+  // The stock template's artwork is pale blue and white: any pixel that is mostly blue is a sign it came back.
+  const blueish = (img: Image) => { for (let i = 0; i < img.px.length; i += 4) if (img.px[i + 3] > 0 && img.px[i + 2] > img.px[i] + 25) return true; return false; };
+  check('no blue pixel in any real icon (the Expo template was blue)', [main, fg, bg, splash, fav].map(blueish), [false, false, false, false, false]);
+
+  // The icon is the cow of src/components/Icon.tsx: compare the path text so the two cannot drift.
+  const iconSource = read('src/components/Icon.tsx');
+  check('scripts/cowShape.ts has the same cow paths as src/components/Icon.tsx', COW_PATHS.every((d) => iconSource.includes(`'${d}'`)), true);
 
   console.log('\n== icons: the development app must not look like the real one ==');
   const iconFiles = (c: typeof appJson): string[] => [

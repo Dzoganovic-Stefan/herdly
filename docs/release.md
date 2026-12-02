@@ -12,7 +12,7 @@ The **development** build is a separate app on purpose: **`com.dzoganovic.herdly
 
 - The development build seeds the **sample herd** on a brand-new database and carries the **wipe buttons** ("Reset sample data", "Start empty"), because `__DEV__` is true in it.
 - When all three profiles shared one id, they installed over each other and shared one database. A preview APK put over a development build would have kept the sample herd, and a development build could have wiped the real herd.
-- With separate ids the development and preview builds sit side by side on one phone, each with its own database, its own name ("Herdly Dev") and its own icon: the same artwork in warm colours with a dark "DEV" bar. The icons are `assets/dev/*.png`, made from the real ones by `npx tsx scripts/make-dev-icons.ts` (run it again only when the real icons change; `app.config.js` picks them for the `.dev` app, and `check:config` asserts they differ). A development build cannot touch real farm data: Android keeps the two apps' storage apart.
+- With separate ids the development and preview builds sit side by side on one phone, each with its own database, its own name ("Herdly Dev") and its own icon: the same artwork in blue (red and blue swapped) with a dark "DEV" bar. The icons are `assets/dev/*.png`, made from the real ones by `npx tsx scripts/make-dev-icons.ts` (run it again only when the real icons change; `app.config.js` picks them for the `.dev` app, and `check:config` asserts they differ). A development build cannot touch real farm data: Android keeps the two apps' storage apart.
 - The real id needs the explicit value `HERDLY_VARIANT=release`. If the variable is missing or mistyped, `app.config.js` produces the `.dev` id, so the mistake lands on the safe side. A local `npx expo start --dev-client` or `expo prebuild` with nothing set is also the `.dev` app, which matches the installed development build. `npm run check:config` tests all of this.
 - The development build still behaves like a real installed app for files and permissions (its own package, its own sandbox), which is what Expo Go could not give.
 
@@ -132,7 +132,7 @@ In **development** `INTERNET` must be present (and so are a few debug ones); tha
 
 ## 8. Must be re-tested on a real build
 
-Expo Go cannot prove these, and Node cannot either. Do all of them on the first **preview** APK, and again after upgrading Expo or changing a native library. Tick them off here.
+Expo Go cannot prove these, and Node cannot either. Do them on the first **preview** APK, and again after upgrading Expo or changing a native library, with two exceptions: items 8 and 9 are done on a **development** build (`.dev`) instead, because they need a debuggable app or only have to be proven once (each item says why). Tick them off here.
 
 1. **Backup export.** Settings > Backup > "Save a copy of my data". The share sheet opens, the file `herdly-<date>.json` can be sent to yourself and opened as text, "Last copy: today" shows.
 2. **Picking a file and importing it** (see the history below: Expo Go blocked reading the picked file). **Verified on the development build (`.dev`), reported by the owner 2026-12-01: the picked `content://` URI is read with the new File API. Repeat once on the preview APK (different package, different signing key).** Open the saved file with "Restore data from a copy", confirm, the data comes back, the language and settings come from the file, the "copy from before the restore" button appears and shares.
@@ -152,7 +152,7 @@ Expo Go cannot prove these, and Node cannot either. Do all of them on the first 
    - Try to save 0 litres on the Milk tab: it works, and the day counts as logged. Restore a backup made before the update (`backup-v5.json`-style): it works.
    - Failure path (optional): on a throwaway install at migration 5, write a bad row straight into the file (a milk day with `-3` litres, with a SQLite tool) and install the new build. The app must show the "update did not start because some saved entries do not follow the new rules" screen, and "Send the error report" must list the row. Nothing may be changed.
 
-10. **Name and icon.** The preview app is called **Herdly**, with the real icon (not the warm "DEV" one), and sits next to "Herdly Dev" on the phone. Opening each shows its own data: nothing from one appears in the other.
+10. **Name and icon.** The preview app is called **Herdly**, with the real icon (not the blue "DEV" one), and sits next to "Herdly Dev" on the phone. Opening each shows its own data: nothing from one appears in the other.
 11. **Entering data by hand on the preview APK.** On an empty database: add a cow (tag, breed, group, birth date), edit her, add a heat, a service, a calving and a treatment; on the Milk tab log today's tank, and a day of 0 litres. Close the app completely and open it again: everything is still there, and Home, Cows and Milk agree.
 12. **Language, including after a restart.** Switch to English in Settings and look at every tab and a cow; switch back. With one language chosen, close the app completely and reopen it: the language is still the chosen one from the first screen on.
 13. **No network at all.** With Wi-Fi and mobile data both off (airplane mode), do the first launch, items 11 and 12, and a backup export. Nothing may wait, fail or ask for a connection.

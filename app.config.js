@@ -14,7 +14,7 @@
 //   forgotten variable falls on the safe side.
 //
 // The development build also has its own icons (assets/dev/, made by
-// scripts/make-dev-icons.ts: warm colours and a DEV bar), so the two apps
+// scripts/make-dev-icons.ts: blue colours and a DEV bar), so the two apps
 // cannot be mixed up on the phone.
 //
 // A blocked permission becomes <uses-permission tools:node="remove"> in the
